@@ -1,4 +1,4 @@
-"""Task 7: background screenshot guard (PySide6).
+"""Veil desktop app: background screenshot guard (PySide6).
 
     python app.py                # run in the system tray / menu bar
     python app.py image.png      # open one image in the editor
@@ -18,14 +18,17 @@ import cv2
 import numpy as np
 from PIL import Image, ImageGrab
 from PySide6.QtCore import QEasingCurve, QPointF, QPropertyAnimation, QRectF, Qt, QThread, QTimer, Signal
-from PySide6.QtGui import QAction, QColor, QCursor, QIcon, QImage, QPainter, QPainterPath, QPen, QPixmap
+from PySide6.QtGui import (QAction, QColor, QCursor, QFont, QFontDatabase, QIcon, QImage, QPainter, QPainterPath,
+                           QPen, QPixmap)
 from PySide6.QtWidgets import (QApplication, QFrame, QGraphicsItem, QGraphicsRectItem, QGraphicsScene,
                                QGraphicsView, QHBoxLayout, QLabel, QMenu, QPushButton, QSystemTrayIcon,
                                QVBoxLayout, QWidget)
 
 import pipeline
 from redact import redact
+from version import __version__
 
+HERE = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))  # PyInstaller unpacks data to _MEIPASS
 SAVE_DIR = Path.home() / "Pictures" / "Veil"
 ARM_SECONDS = 120  # how long after the shortcut we keep waiting for the image
 POLL_MS = 300
@@ -34,22 +37,24 @@ MIN_BOX = 5  # px; smaller drags are treated as stray clicks
 PNG_SMALL = [cv2.IMWRITE_PNG_COMPRESSION, 6, cv2.IMWRITE_PNG_FILTER, cv2.IMWRITE_PNG_ALL_FILTERS]
 MODES = ("none", "blur", "black")
 MODE_NAMES = {"none": "Visible", "blur": "Blur", "black": "Blackout"}
-COLORS = {"sensitive": "#ff6b6b", "potentially_sensitive": "#ffb454", "manual": "#64b5f6"}
-PANEL, GREEN = "#24262b", "#66bb6a"
+# Palette matches the website (site/app/globals.css, dark theme).
+COLORS = {"sensitive": "#ff6b6b", "potentially_sensitive": "#ffb454", "manual": "#8b90e8"}
+PANEL, ACCENT, LILAC, INK = "#202129", "#5359bb", "#dabbe9", "#eceaf7"
 STYLE = """
-QLabel { color: #f2f3f5; background: transparent; }
+* { font-family: "Geist"; }
+QLabel { color: #eceaf7; background: transparent; }
 QLabel#title { font-size: 17px; font-weight: 600; }
-QLabel#sub, QLabel#hint { color: #a6abb5; font-size: 12px; }
+QLabel#sub, QLabel#hint { color: #9395b8; font-size: 12px; }
 QLabel#warning { color: #ffb4a9; font-size: 12px; }
 QGraphicsView { background: transparent; border: none; }
 QPushButton { font-size: 13px; font-weight: 600; padding: 0 20px; min-height: 36px; border-radius: 18px;
-              border: 2px solid transparent; color: #f2f3f5; background: #3a3d45; }
-QPushButton:hover { background: #484c56; }
-QPushButton:pressed { background: #31343b; }
-QPushButton#done { color: #10240f; background: #66bb6a; }
-QPushButton#done:hover { background: #7fcb83; }
-QPushButton#done:pressed { background: #57a85b; }
-QPushButton:focus { border-color: #f2f3f5; }
+              border: 2px solid transparent; color: #eceaf7; background: #2c2d3a; }
+QPushButton:hover { background: #383a4a; }
+QPushButton:pressed { background: #26272f; }
+QPushButton#done { color: #f3f1fb; background: #5359bb; }
+QPushButton#done:hover { background: #6267c9; }
+QPushButton#done:pressed { background: #474ca6; }
+QPushButton:focus { border-color: #dabbe9; }
 """
 
 
@@ -286,7 +291,7 @@ class View(QGraphicsView):
             p.setPen(QPen(box.color, 1))
             p.setBrush(QColor(PANEL))
             p.drawRoundedRect(QRectF(x, y, w, h), h / 2, h / 2)
-            p.setPen(QColor("white"))
+            p.setPen(QColor(INK))
             p.drawText(QRectF(x, y, w, h), Qt.AlignmentFlag.AlignCenter, text)
         p.restore()
 
@@ -464,16 +469,16 @@ class Toast(QWidget):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(QColor(36, 38, 43, 240))
+        p.setBrush(QColor(32, 33, 41, 240))
         p.drawRoundedRect(self.rect(), 26, 26)
         p.setBrush(Qt.BrushStyle.NoBrush)
-        pen = QPen(QColor(GREEN), 3, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin)
+        pen = QPen(QColor(LILAC), 3, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin)
         p.setPen(pen)
         if self.clean:
             p.drawPolyline([QPointF(22, 27), QPointF(29, 34), QPointF(42, 19)])
         else:
             p.drawArc(QRectF(21, 15, 22, 22), self.angle * 16, 270 * 16)
-        p.setPen(QColor("white"))
+        p.setPen(QColor(INK))
         p.drawText(self.rect().adjusted(56, 0, 0, 0), Qt.AlignmentFlag.AlignVCenter, self.text)
 
 
@@ -545,6 +550,40 @@ class WinHotkeys:
 
 
 # ---------------------------------------------------------------- app
+def draw_mark(size: int, template: bool = False) -> QPixmap:
+    """The logo (brand/logo-mark.svg): three redaction bars, the middle one highlighted."""
+    pm = QPixmap(size, size)
+    pm.fill(Qt.GlobalColor.transparent)
+    p = QPainter(pm)
+    p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    p.setPen(Qt.PenStyle.NoPen)
+    p.scale(size / 32, size / 32)
+    if template:  # no tile, bars fill the icon; macOS only reads the alpha
+        bars = [(2, 6, 28, 4.5, 0.5), (2, 13, 28, 7, 1.0), (2, 23, 17, 4.5, 0.5)]
+        for x, y, w, h, alpha in bars:
+            c = QColor("black")
+            c.setAlphaF(alpha)
+            p.setBrush(c)
+            p.drawRoundedRect(QRectF(x, y, w, h), 1.2, 1.2)
+    else:
+        p.setBrush(QColor(INK))
+        p.drawRoundedRect(QRectF(0, 0, 32, 32), 7, 7)
+        dim = QColor(PANEL)
+        dim.setAlphaF(0.45)
+        for x, y, w, h, color in [(6, 9, 20, 3, dim), (6, 14.5, 20, 5, QColor(ACCENT)), (6, 22, 12, 3, dim)]:
+            p.setBrush(color)
+            p.drawRoundedRect(QRectF(x, y, w, h), 1, 1)
+    p.end()
+    return pm
+
+
+def load_fonts():
+    for f in sorted((HERE / "assets" / "fonts").glob("*.ttf")):
+        QFontDatabase.addApplicationFont(str(f))
+    if "Geist" in QFontDatabase.families():
+        QApplication.setFont(QFont("Geist", QApplication.font().pointSize()))
+
+
 class Guard(QWidget):
     """Invisible controller: tray icon, clipboard watcher, editors."""
     shot = Signal()  # emitted from the hotkey thread
@@ -571,22 +610,20 @@ class Guard(QWidget):
             self.timer = QTimer(self, interval=POLL_MS, timeout=self.poll)
             self.timer.start()
 
+    def tray_icon(self) -> QIcon:
+        if sys.platform == "darwin":  # monochrome template: macOS tints it for light and dark menu bars
+            icon = QIcon(draw_mark(64, template=True))
+            icon.setIsMask(True)
+            return icon
+        return QIcon(draw_mark(64))
+
     def make_tray(self):
-        pm = QPixmap(64, 64)
-        pm.fill(Qt.GlobalColor.transparent)
-        p = QPainter(pm)
-        p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        p.setBrush(QColor("#2e7d32"))
-        p.setPen(Qt.PenStyle.NoPen)
-        p.drawRoundedRect(4, 4, 56, 56, 14, 14)
-        p.setBrush(QColor("white"))
-        p.drawRect(16, 27, 32, 10)
-        p.end()
         self.menu = QMenu()
         check = QAction("Check clipboard now", self, triggered=lambda: self.check(asked=True))
         leave = QAction("Quit Veil", self, triggered=QApplication.quit)
-        self.menu.addActions([check, leave])
-        self.tray = QSystemTrayIcon(QIcon(pm), self)
+        about = QAction(f"Veil {__version__}", self, enabled=False)
+        self.menu.addActions([about, check, leave])
+        self.tray = QSystemTrayIcon(self.tray_icon(), self)
         self.tray.setToolTip("Veil")
         self.tray.setContextMenu(self.menu)
         self.tray.show()
@@ -681,6 +718,9 @@ class Guard(QWidget):
 def main():
     app = QApplication(sys.argv)
     app.setApplicationName("Veil")
+    app.setApplicationVersion(__version__)
+    load_fonts()
+    app.setWindowIcon(QIcon(draw_mark(256)))
     signal.signal(signal.SIGINT, signal.SIG_DFL)  # Ctrl+C in the terminal quits
     if len(sys.argv) > 1:
         image = cv2.imread(sys.argv[1])

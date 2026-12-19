@@ -25,16 +25,17 @@ Background stops, lightest → darkest: **#dabbe9 · #5359bb · #353974 · #2021
 ## Type
 - Display: Geist Sans semibold, -3.5% tracking (pixel font tried and dropped)
 - Body: Geist Sans; large section heads in regular weight, -3% tracking
-- Labels/buttons: Geist Mono uppercase, 0.12em tracking, with an orange square bullet (`.sq`)
+- Labels/buttons: Geist Mono uppercase, 0.12em tracking
 
 ## Signature components
 - `Sky`: `GlassGlow` WebGL shader, ~30 fps, paused off-screen / hidden tab / reduced motion
 - Hero: original text-left + chat-window demo on the right (giga-style split panel tried and dropped as too derivative)
 - KineticText: "Your pixels / never leave." and the giant footer wordmark
-- GlyphMatrix: orange glyph rain behind the final CTA
+- GlyphMatrix: periwinkle glyph rain behind the final CTA
 
 ## Motif
-The black redaction bar: logo middle bar (orange), demo boxes, 404 page, OG image.
+The black redaction bar: logo middle bar (periwinkle `#5359bb`), demo boxes, 404 page, OG image.
 
 ## Files
 - `logo-mark.svg`: app icon / favicon
+- `../app/assets/Veil.icns`, `Veil.ico`: desktop app icons (regenerate with `python packaging/make_icons.py`)
