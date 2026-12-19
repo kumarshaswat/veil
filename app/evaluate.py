@@ -1,4 +1,4 @@
-"""Task 9: evaluate Veil on annotated screenshots.
+"""Evaluate Veil on annotated screenshots.
 
     python evaluate.py                    # all data/*.json annotations
     python evaluate.py --ocr tesseract    # force an OCR engine

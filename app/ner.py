@@ -1,4 +1,4 @@
-"""Task 4: named-entity recognition with a local spaCy model.
+"""Named-entity recognition with a local spaCy model.
 
 OCR returns short fragments, and spaCy does much better with context, so we:
 1. Rebuild the screenshot's text: group OCR items into visual lines, order

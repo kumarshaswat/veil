@@ -1,4 +1,4 @@
-"""Task 1: OCR — extract text and box locations from a screenshot.
+"""OCR — extract text and box locations from a screenshot.
 
 Default engine: Tesseract, fed through stdin so the unredacted image is never
 written to disk (pytesseract would save a temp file). In our evaluation it was both
@@ -12,7 +12,9 @@ import csv
 import os
 import re
 import subprocess
+import sys
 from functools import lru_cache
+from pathlib import Path
 
 import cv2
 import numpy as np
@@ -23,6 +25,11 @@ ENGINE = os.environ.get("VEIL_OCR", "auto")
 # Windows installs Tesseract outside PATH; set TESSERACT_CMD or we try the default location.
 WIN_DEFAULT = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
 TESSERACT_CMD = os.environ.get("TESSERACT_CMD") or (WIN_DEFAULT if os.path.exists(WIN_DEFAULT) else None)
+TESSDATA = None
+if getattr(sys, "frozen", False):  # the packaged app ships its own Tesseract (see packaging/veil.spec)
+    _bundled = Path(sys._MEIPASS) / "tesseract"
+    TESSERACT_CMD = str(_bundled / ("tesseract.exe" if sys.platform == "win32" else "tesseract"))
+    TESSDATA = str(_bundled / "tessdata")
 
 
 def _preprocess(image: np.ndarray) -> tuple[np.ndarray, float]:
@@ -134,6 +141,7 @@ def _tesseract(gray, scale) -> list[OCRItem]:
         raise RuntimeError("could not encode image for OCR")
     proc = subprocess.run(
         [TESSERACT_CMD or "tesseract", "stdin", "stdout", "--psm", "6",
+         *(["--tessdata-dir", TESSDATA] if TESSDATA else []),
          "-c", "preserve_interword_spaces=1", "tsv"],
         input=png.tobytes(), capture_output=True, timeout=60,
         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))

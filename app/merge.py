@@ -1,4 +1,4 @@
-"""Task 6: merge detections from regex, NER and the classifier into Findings.
+"""Merge detections from regex, NER and the classifier into Findings.
 
 Steps
 1. Drop detections labelled "safe".

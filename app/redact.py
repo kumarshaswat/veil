@@ -1,4 +1,4 @@
-"""Task 2: draw highlights or redact flagged boxes.
+"""Draw highlights or redact flagged boxes.
 
 Default redaction is a solid black box. Blur and pixelate are offered for
 looks, but they are NOT secure for secrets: blurred/pixelated text can often

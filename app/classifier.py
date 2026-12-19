@@ -1,4 +1,4 @@
-"""Task 5: lightweight ML classifier for sensitive text.
+"""Lightweight ML classifier for sensitive text.
 
 Two parts, both fully local:
 
@@ -19,13 +19,18 @@ import math
 import random
 import re
 import string
+import sys
 from collections import Counter
 from functools import lru_cache
 from pathlib import Path
 
 from schema import Detection, OCRItem
 
-MODEL_PATH = Path(__file__).resolve().parent / "models" / "line_classifier.joblib"
+try:  # pickles only load safely in the scikit-learn version that wrote them
+    from sklearn import __version__ as _SKLEARN
+except ImportError:
+    _SKLEARN = "none"
+MODEL_PATH = Path(__file__).resolve().parent / "models" / f"line_classifier-sklearn{_SKLEARN}.joblib"
 MIN_OCR_CONF = 0.4  # skip OCR junk from icons and photos
 LINE_THRESHOLD = 0.85  # min probability before the classifier flags a line
 PRICE = re.compile(r"\$\d[\d,]*\.\d\d\b|\d+%")
@@ -145,6 +150,8 @@ def train(save: bool = True):
 
 @lru_cache(maxsize=1)
 def _model():
+    if getattr(sys, "frozen", False):  # packaged app: read-only folder, and training takes ~1 s
+        return train(save=False)
     # retrain when the templates in this file changed since the model was saved
     if MODEL_PATH.exists() and MODEL_PATH.stat().st_mtime >= Path(__file__).stat().st_mtime:
         import joblib

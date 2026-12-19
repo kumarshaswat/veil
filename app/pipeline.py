@@ -1,4 +1,4 @@
-"""Task 7 (part): connect OCR -> detectors -> merge.
+"""Connect OCR -> detectors -> merge.
 
     from pipeline import analyze
     findings = analyze(cv2.imread("data/sahas_01.png"))

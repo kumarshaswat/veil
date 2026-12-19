@@ -2,11 +2,13 @@
 
     python app.py                # run in the system tray / menu bar
     python app.py image.png      # open one image in the editor
+    python app.py --scan a.png   # print findings as JSON, no window (exit 0 clean, 1 found, 2 error)
 
 Screenshot shortcut -> clipboard image -> analyze in a QThread -> editor opens
 only if something is flagged. Unredacted images stay in RAM; only the redacted
 result is written to disk and put back on the clipboard.
 """
+import json
 import queue
 import signal
 import sys
@@ -715,7 +717,30 @@ class Guard(QWidget):
         self.analyzer.wait()
 
 
+def scan(paths) -> int:
+    """Headless check for scripts and CI. Exit code: 0 nothing found, 1 something found, 2 error."""
+    status = 0
+    for path in paths:
+        image = cv2.imread(path)
+        if image is None:
+            print(json.dumps({"file": path, "error": "could not read image"}))
+            status = 2
+            continue
+        try:
+            res = pipeline.analyze_detailed(image)
+        except Exception as e:  # a crash must never look like "found something" (exit 1)
+            print(json.dumps({"file": path, "error": f"{type(e).__name__}: {e}"}))
+            status = 2
+            continue
+        found = [{k: f[k] for k in ("category", "label", "score", "box")} for f in res["findings"]]
+        print(json.dumps({"file": path, "findings": found, "errors": res["errors"]}))
+        status = max(status, 2 if res["errors"] else 1 if found else 0)
+    return status
+
+
 def main():
+    if sys.argv[1:2] == ["--scan"]:
+        sys.exit(scan(sys.argv[2:]))
     app = QApplication(sys.argv)
     app.setApplicationName("Veil")
     app.setApplicationVersion(__version__)

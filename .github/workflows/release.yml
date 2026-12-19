@@ -1,0 +1,116 @@
+name: Release
+
+# Push a tag like v0.3.0 (or v0.3.0-rc1 for a pre-release) to build the macOS and Windows apps and publish
+# a GitHub Release. "Run workflow" on the Actions tab builds the same files without publishing.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    runs-on: macos-14 # Apple Silicon; libraries built here run on macOS 14 and newer
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: app/requirements.txt
+      - name: Check tag matches app/version.py
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          want=$(python -c 'import sys; sys.path.insert(0, "app"); from version import __version__; print(__version__)')
+          tag=${GITHUB_REF_NAME#v}; tag=${tag%%-*}
+          [ "$tag" = "$want" ] || { echo "Tag $GITHUB_REF_NAME does not match app/version.py ($want)"; exit 1; }
+      - name: Install build tools
+        run: |
+          brew install tesseract dylibbundler
+          pip install -r app/requirements.txt pyinstaller
+          python -m spacy download en_core_web_sm
+          python -m spacy download en_core_web_md
+      - run: packaging/vendor_tesseract.sh
+      - run: pyinstaller --noconfirm packaging/veil.spec
+      - name: Smoke test the built app
+        run: |
+          set +e
+          dist/Veil.app/Contents/MacOS/Veil --scan app/data/sahas_01.png; found=$?
+          dist/Veil.app/Contents/MacOS/Veil --scan app/data/sahas_08.png; clean=$?
+          set -e
+          echo "secrets image exit=$found (want 1), clean image exit=$clean (want 0)"
+          [ "$found" = 1 ] && [ "$clean" = 0 ]
+      # Code signing + notarization slot in here once there is an Apple Developer ID.
+      - run: packaging/make_dmg.sh
+      - uses: actions/upload-artifact@v5
+        with:
+          name: macos
+          path: dist/*.dmg
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: app/requirements.txt
+      - name: Install build tools
+        run: |
+          choco install tesseract innosetup -y --no-progress
+          pip install -r app/requirements.txt pyinstaller
+          python -m spacy download en_core_web_sm
+          python -m spacy download en_core_web_md
+      - run: packaging\windows\vendor_tesseract.ps1
+      - run: pyinstaller --noconfirm packaging\veil.spec
+      - name: Smoke test the built app
+        run: |
+          $found = (Start-Process dist\Veil\Veil.exe -ArgumentList '--scan','app\data\sahas_01.png' -Wait -PassThru -NoNewWindow).ExitCode
+          $clean = (Start-Process dist\Veil\Veil.exe -ArgumentList '--scan','app\data\sahas_08.png' -Wait -PassThru -NoNewWindow).ExitCode
+          echo "secrets image exit=$found (want 1), clean image exit=$clean (want 0)"
+          if ($found -ne 1 -or $clean -ne 0) { exit 1 }
+      - name: Build installer
+        run: |
+          $v = python -c "import sys; sys.path.insert(0, 'app'); from version import __version__; print(__version__)"
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\iscc.exe" /Q "/DAppVersion=$v" packaging\windows\veil.iss
+      - uses: actions/upload-artifact@v5
+        with:
+          name: windows
+          path: dist/*-setup.exe
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [macos, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          path: out
+          merge-multiple: true
+      - name: Checksums and release notes
+        run: |
+          cd out && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt && cd ..
+          v=${GITHUB_REF_NAME#v}; v=${v%%-*}
+          awk -v h="## $v" '$0==h{f=1;next} /^## /{f=0} f' CHANGELOG.md > notes.md
+          cat >> notes.md <<'EOF'
+
+          ### Install
+          - **macOS 14+ (Apple Silicon):** open the `.dmg` and drag Veil to Applications.
+          - **Windows 10/11:** run the `-setup.exe`.
+
+          These builds are not code-signed yet. The first time you open Veil:
+          - **macOS:** if it is blocked, go to System Settings → Privacy & Security and click **Open Anyway**.
+          - **Windows:** if SmartScreen appears, click **More info → Run anyway**.
+          EOF
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pre=""; [[ "$GITHUB_REF_NAME" == *-* ]] && pre="--prerelease"
+          gh release create "$GITHUB_REF_NAME" out/* --title "Veil ${GITHUB_REF_NAME#v}" --notes-file notes.md $pre

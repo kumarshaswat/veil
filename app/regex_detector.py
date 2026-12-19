@@ -1,4 +1,4 @@
-"""Task 3: pattern-based detection of structured secrets and PII.
+"""Pattern-based detection of structured secrets and PII.
 
 Each rule is (category, label, score, compiled regex[, validator]). If a
 pattern has a named group "v", only that group is reported, so

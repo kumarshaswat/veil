@@ -13,3 +13,8 @@ app/models/
 .DS_Store
 .vscode/
 .idea/
+
+# Packaging
+packaging/vendor/
+build/
+dist/
