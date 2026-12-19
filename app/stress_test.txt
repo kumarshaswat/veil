@@ -1,0 +1,133 @@
+VEIL STRESS TEST - ALL DATA IS FAKE
+Screenshot one part at a time.
+
+PART 1 - CONFIG FILE AND TERMINAL
+# app settings
+APP_NAME=inventory-service
+PORT=8080
+LOG_LEVEL=info
+DEBUG=false
+MAX_RETRIES=5
+AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE
+AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY
+DATABASE_URL=postgres://admin:Fak3Pass99@db.example.com:5432/shop
+GITHUB_TOKEN=ghp_u8jzPde0IgxLd6GncfBAepfJBd0Kh8oOOL8d
+STRIPE_KEY=sk_live_KLzdocJ2isAjIhKtJ0RlgLKO
+SLACK_TOKEN=xoxb-351819093786-XuDL7DxtpYlSXpfKtHF4
+GOOGLE_API_KEY=AIzavUCsMehGAkWvj7FAc9QeWJKY40uvSwMFLZD
+REDIS_PASSWORD="c0rrect-h0rse-battery"
+PASSWORD=********
+CACHE_TTL=3600
+$ git log --oneline
+228f219 fix typo in readme
+e9cb0eb bump version to 2.14.3
+$ ssh deploy@203.0.113.42
+Authorization: Bearer kNhFdnXsiVpzz63FfkCzJr4i0B3JrTAw
+$ npm install
+added 214 packages in 9s
+Build finished at 14:32:07
+
+
+PART 2 - CUSTOMER RECORD
+Name: Jordan Ramirez
+Date of birth: 04/17/1991
+SSN: 219-09-9999
+Email: jordan.ramirez@example.com
+Phone: (555) 555-0143
+Alt phone: +1 555-555-0198
+Address: 742 Evergreen Street
+Ships to Springfield, IL 62704
+Company: Northwind Traders
+Card number: 4111 1111 1111 1111
+Backup card: 5555-5555-5555-4444
+Amex: 3782 822463 10005
+Expires: 08/29   CVV: 737
+Passport no: X48213397
+Driver license: D1234567
+Bank account: 000123456789   Routing: 110000000
+Customer since: 2019
+Order #: 100482
+Items: 3
+Subtotal: $84.97
+Tax: $7.01
+Total: $91.98
+Status: Delivered
+Rating: 4.5 out of 5
+
+
+PART 3 - ALL SAFE, NOTHING HERE SHOULD BE BLOCKED
+Version 12.4.1 released on March 3, 2026
+Order #4582-9931 has shipped
+Tracking update: out for delivery
+UUID: 123e4567-e89b-12d3-a456-426614174000
+Commit: c74254770f58904dba41ecccc3fc1626e53a1304
+SHA-256: 3b026c48bbf33feff9243a8f506b40928b5b7a767c76fb008f86bebb2737f6a6
+ISBN: 978-0-13-468599-1
+Invoice 2026-00417
+Model number: KX-4410B
+Baby Bedroom Night Light, Warm White
+Quiet Cool Mist Humidifier for Home
+Holiday Shop   Cyber Deals   Meals Made Easy
+Forgot password? Click here to reset it
+Your password must be at least 12 characters
+Password: ************
+Never share your API key with anyone
+Enter your email address below
+The token expired, please sign in again
+Meeting moved to 3:30 PM in Room 204
+Resolution: 1920 x 1080   Scale: 125%
+Temperature: 72.5 F   Humidity: 45%
+Contact Support   Privacy Policy   Terms of Use
+Dear Customer, thank you for your order
+import numpy as np
+def get_password(user): return None
+for i in range(100): print(i)
+color: #ff6b6b; width: 1200px;
+
+
+PART 4 - CHAT AND EMAIL
+Maria Gonzalez 10:42 AM
+hey did the build pass last night?
+Kevin Patel 10:44 AM
+yep all green, 312 tests
+can you send me the staging login?
+Maria Gonzalez 10:45 AM
+username is admin and password is Tr0ub4dor&3
+the wifi password: BlueFalcon2291
+lunch at noon? thinking tacos
+the door code is 4471
+From: Emily Carter <emily.carter@example.org>
+To: David Cohen <dcohen@example.net>
+Subject: Friday demo
+Hi David, the slides are in the shared folder.
+Server is at 192.0.2.15, port 22.
+Call me at 555-555-0177 if it breaks.
+My address is 88 Willow Creek Drive.
+Thanks, see you tomorrow
+Sofia Rossi 11:02 AM
+ok sounds good, draft is saved
+
+
+PART 5 - HARD MODE
+pw hunter2
+login: bob / Summer2026!
+jane dot doe at example dot com
+my social is 219 09 9999
+card 4111111111111111 exp 09/28
+email me j.doe+work@mail.example.co.uk
+mother's maiden name is Okafor
+pin: 8842
+2FA backup codes: 83920174 55820193
+recovery phrase: apple river candle orbit maple
+salary: $84,500 per year
+api key is EN5N1aE6PwZPf1Qh6yYTWmE4lBYO
+JWT eyJvfZ8UzDzV8fUkkibj.eyJL5DZPjN0MEQ7wjJJibaZUPgHV7iB3m.03nbqnsGpWLuqIA1id6Vw5DQL05H
+-----BEGIN RSA PRIVATE KEY-----
+mongodb://root:s3cretpw@198.51.100.7/prod
+IP 2001:db8::8a2e:370:7334
+Priya Nair 9:15 AM
+Tomás Reyes 9:16 AM
+the random number is 4111111111111112
+build 1.2.3.4 is live
+1600 users online, 555 new today
+Will Rose to the top of the list

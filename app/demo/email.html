@@ -1,0 +1,33 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Friday demo · Mail</title>
+<style>
+  body { margin: 0; font: 15px -apple-system, "Segoe UI", sans-serif; display: flex; height: 100vh; color: #202124; }
+  nav { width: 210px; background: #f6f8fc; padding: 20px 0; }
+  nav .compose { margin: 0 16px 18px; background: #c2e7ff; border-radius: 14px; padding: 14px 20px; font-weight: 600; }
+  nav div { padding: 6px 26px; } nav .on { background: #d3e3fd; border-radius: 0 16px 16px 0; font-weight: 700; }
+  article { flex: 1; padding: 24px 40px; max-width: 760px; }
+  h1 { font-size: 22px; font-weight: 400; margin: 0 0 20px; }
+  .from { display: flex; gap: 12px; align-items: center; margin-bottom: 4px; }
+  .av { width: 40px; height: 40px; border-radius: 50%; background: #7b5ea7; color: #fff; display: grid; place-items: center; font-weight: 700; }
+  .meta { color: #5f6368; font-size: 13px; }
+  .body { margin: 22px 0 0 52px; line-height: 1.6; }
+</style>
+<nav>
+  <div class="compose">Compose</div>
+  <div class="on">Inbox</div><div>Starred</div><div>Sent</div><div>Drafts</div>
+</nav>
+<article>
+  <h1>Friday demo</h1>
+  <div class="from"><div class="av">EC</div><div>
+    <b>Emily Carter</b> <span class="meta">&lt;emily.carter@example.org&gt;</span><br>
+    <span class="meta">to David Cohen &lt;dcohen@example.net&gt; · Dec 1, 2026, 4:12 PM</span></div></div>
+  <div class="body">
+    Hi David<br><br>
+    The slides are in the shared folder, and the demo server is 192.0.2.15 on port 22.<br>
+    Call me at 555-555-0177 if it breaks.<br>
+    If you need to drop off the projector, my address is 88 Willow Creek Drive.<br><br>
+    Thanks, see you tomorrow<br>
+    Emily
+  </div>
+</article>

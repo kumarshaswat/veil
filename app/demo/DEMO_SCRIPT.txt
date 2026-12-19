@@ -1,0 +1,94 @@
+VEIL LIVE DEMO (about 2 minutes)
+All data on screen is fake.
+
+==================================================
+BEFORE RECORDING (setup, not shown)
+==================================================
+1. Terminal 1:
+     cd veil/app
+     source .venv/bin/activate
+     python app.py
+   The Veil icon appears in the menu bar.
+
+2. Screenshots must go to the clipboard:
+   Cmd+Shift+5 -> Options -> Clipboard
+   (or always use Cmd+Ctrl+Shift+4, which copies to the clipboard)
+
+3. Open the demo screens:
+     open demo/order.html demo/chat.html demo/email.html demo/customer.html
+     code demo/inventory-service/.env
+   Terminal 2:  bash demo/terminal.sh
+
+4. Open a blank doc to paste into (TextEdit, Notes, Google Docs).
+
+5. Do one full dry run so the models are already loaded.
+   If macOS asks for Input Monitoring permission, allow it and restart the app.
+
+Tips:
+- Screenshot a region (Cmd+Ctrl+Shift+4 and drag), not the full screen.
+  Full Retina screens take 2-3 s.
+- Screenshot only the page content, not browser tabs or notifications.
+
+==================================================
+DEMO
+==================================================
+
+0:00-0:15  INTRO
+  Do:  Point at the menu bar icon.
+  Say: "Veil is running in the background right now. It watches
+       for screenshots, and every one I take gets checked before I can
+       paste it anywhere."
+
+0:15-0:30  CLEAN SCREENSHOT (order.html)
+  Do:  Screenshot the order page. "Processing..." appears at the bottom,
+       then "No sensitive information found" with a check mark.
+  Say: "This is a normal order page with nothing sensitive on it. It
+       checks it locally, gives me a check mark, and gets out of the way.
+       There's nothing to click."
+
+0:30-1:05  CHAT (chat.html)
+  Do:  Screenshot the chat. The editor pops up.
+  Say: "Now a team chat. It caught the names, both passwords, and the
+       door code, but left the normal conversation alone. Everything runs
+       on this laptop, so the screenshot never goes to an outside service."
+  Do:  Hover over the password box.
+  Say: "Hovering shows what it found."
+  Do:  Click a name box: Blur -> no redaction -> back to Blackout.
+  Say: "Clicking a box cycles between blackout, blur, and no redaction.
+       Blackout is the default because blurred text can sometimes be
+       recovered."
+  Do:  Click Done (or press Esc / Keep original to skip).
+
+1:05-1:30  CONFIG FILE (VS Code, .env)
+  Do:  Screenshot the .env file. The editor pops up.
+  Say: "Same thing with a config file. Every key and password is hidden,
+       the AWS keys, GitHub, Stripe, the database password, but the
+       setting names stay readable."
+  Do:  Drag across something that wasn't flagged to add a box.
+  Say: "If it misses something, I can drag to add my own box."
+
+1:30-1:55  DONE -> PASTE
+  Do:  Click Done. Switch to the blank doc and press Cmd+V.
+  Say: "Done puts only the redacted version on my clipboard, so the
+       original never gets pasted anywhere. It also saves a copy in
+       Pictures/Veil."
+
+1:55-2:00  WRAP
+  Say: "That's Veil." Go back to the slides.
+
+==================================================
+IF YOU HAVE EXTRA TIME (about 15 s each)
+==================================================
+  customer.html  "A customer record: SSN, card, and bank numbers are hidden,
+                  while the order total and status stay visible."
+  email.html     "An email: names, addresses, phone, and the server IP."
+  terminal.sh    "A terminal: the API token and the server address."
+
+==================================================
+BACKUP
+==================================================
+- Hotkey doesn't trigger: menu bar icon -> "Check clipboard now".
+- App breaks: run  python app.py data/sahas_03.png  (opens the same editor).
+- Everything breaks: show data/sahas_03.png, then
+  results/examples/sahas_03_highlight.png and sahas_03_redacted.png.
+  Say: "These are saved outputs from our pipeline."
