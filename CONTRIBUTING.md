@@ -50,6 +50,29 @@ Changes to `schema.py` affect every module, so open an issue to discuss them fir
 Put `name_01.png` in `app/data/` with a `name_01.json` next to it listing the sensitive regions (see
 `app/data/sahas_01.json` for the format: text, pixel box, category, label). `evaluate.py` picks up every annotation.
 
+## Building the apps
+
+The release workflow (`.github/workflows/release.yml`) does this on GitHub's macOS and Windows machines. To build locally:
+
+```bash
+pip install pyinstaller                    # in the same venv as the app
+packaging/vendor_tesseract.sh              # macOS (needs: brew install tesseract dylibbundler)
+pyinstaller --noconfirm packaging/veil.spec
+packaging/make_dmg.sh                      # -> dist/Veil-<version>-macos-arm64.dmg
+```
+
+On Windows: `choco install tesseract innosetup`, run `packaging\windows\vendor_tesseract.ps1`, then PyInstaller as above, then
+`iscc /DAppVersion=<version> packaging\windows\veil.iss`.
+
+Check a build with `dist/Veil.app/Contents/MacOS/Veil --scan app/data/sahas_01.png` (exit code 1 means it found the secrets).
+
+## Releasing
+
+1. Bump `app/version.py` and add a `## <version>` section to `CHANGELOG.md`.
+2. Commit, then `git tag v<version> && git push --tags`.
+3. The release workflow builds both apps, smoke-tests them and publishes a GitHub Release with the notes from the changelog.
+   Tags with a suffix (`v0.4.0-rc1`) are published as pre-releases.
+
 ## Website
 
 ```bash

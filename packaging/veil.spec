@@ -59,7 +59,7 @@ if sys.platform == "darwin":
             "CFBundleShortVersionString": __version__,
             "CFBundleVersion": __version__,
             "LSUIElement": True,  # menu bar app: no Dock icon
-            "LSMinimumSystemVersion": "14.0",
+            "LSMinimumSystemVersion": "15.0",
             "NSHighResolutionCapable": True,
             "NSHumanReadableCopyright": "MIT License. github.com/kumarshaswat/veil",
         },

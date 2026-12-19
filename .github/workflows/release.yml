@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   macos:
-    runs-on: macos-14 # Apple Silicon; libraries built here run on macOS 14 and newer
+    runs-on: macos-15 # Apple Silicon; libraries built here run on macOS 15 and newer
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -44,7 +44,7 @@ jobs:
           [ "$found" = 1 ] && [ "$clean" = 0 ]
       # Code signing + notarization slot in here once there is an Apple Developer ID.
       - run: packaging/make_dmg.sh
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         with:
           name: macos
           path: dist/*.dmg
@@ -76,7 +76,7 @@ jobs:
         run: |
           $v = python -c "import sys; sys.path.insert(0, 'app'); from version import __version__; print(__version__)"
           & "${env:ProgramFiles(x86)}\Inno Setup 6\iscc.exe" /Q "/DAppVersion=$v" packaging\windows\veil.iss
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         with:
           name: windows
           path: dist/*-setup.exe
@@ -89,7 +89,7 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v6
         with:
           path: out
           merge-multiple: true
@@ -101,7 +101,7 @@ jobs:
           cat >> notes.md <<'EOF'
 
           ### Install
-          - **macOS 14+ (Apple Silicon):** open the `.dmg` and drag Veil to Applications.
+          - **macOS 15+ (Apple Silicon):** open the `.dmg` and drag Veil to Applications.
           - **Windows 10/11:** run the `-setup.exe`.
 
           These builds are not code-signed yet. The first time you open Veil:
