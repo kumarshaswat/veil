@@ -109,7 +109,9 @@ RULES = [
     ("security_answer", S, 0.8, re.compile(
         r"(?i)\b(?:maiden name|security answer)\s*(?:is|was|[:=])\s*(?P<v>[\w'’-]{2,})")),
     # PII
-    ("email", S, 0.95, re.compile(r"\b[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}\b")),
+    # OCR sometimes reads "example.com" as "example. com": allow that space only before a common TLD
+    ("email", S, 0.95, re.compile(r"\b[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+(?:\.[A-Za-z]{2,}\b|\. "
+                                  r"(?:com|org|net|io|co|edu|gov|dev|app|ai|me|uk|us|de|ca|au|in)\b)")),
     ("ssn", S, 0.9, re.compile(r"\b(?!000|666|9\d\d)\d{3}-(?!00)\d{2}-(?!0000)\d{4}\b")),
     ("ssn", S, 0.9, re.compile(
         r"(?i)\b(?:ssn|social(?: security)?(?: (?:number|no|num))?)\s*(?:is|[:#])*\s*(?P<v>[\dOQ@]{3}[ -]?[\dOQ@]{2}[ -]?[\dOQ@]{4})(?!\w)"),

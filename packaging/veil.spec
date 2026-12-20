@@ -18,7 +18,7 @@ if not (TESS / "tessdata" / "eng.traineddata").exists():
 sys.path.insert(0, str(APP))
 from version import __version__  # noqa: E402
 
-datas = [(str(APP / "assets"), "assets"), (str(TESS), "tesseract")]
+datas = [(str(APP / "assets"), "assets"), (str(APP / "ui"), "ui"), (str(TESS), "tesseract")]
 binaries, hiddenimports = [], []
 # spaCy finds its models and plugins through package metadata and entry points, so take whole packages.
 for pkg in ("spacy", "thinc", "en_core_web_sm", "en_core_web_md", "spacy_legacy", "spacy_loggers"):
@@ -33,7 +33,7 @@ a = Analysis(
     hiddenimports=hiddenimports,
     excludes=[
         "tkinter", "matplotlib", "IPython", "easyocr", "torch", "pytest",
-        "PySide6.QtWebEngineCore", "PySide6.QtWebEngineWidgets", "PySide6.QtQml", "PySide6.QtQuick",
+        "PySide6.QtWebEngineCore", "PySide6.QtWebEngineWidgets",
         "PySide6.Qt3DCore", "PySide6.QtMultimedia", "PySide6.QtPdf", "PySide6.QtCharts", "PySide6.QtDataVisualization",
     ],
 )

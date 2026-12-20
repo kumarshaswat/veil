@@ -41,6 +41,8 @@ assert kinds("STRIPE_KEY=abc123def456")[0][0] == "api_key"
 assert kinds("DB_PASSWORD=abc123def456")[0][0] == "password"
 assert {k for k, _ in kinds("token: abc123def pass: zzz999yyy")} >= {"access_token", "password"}
 assert kinds("ssh deploy@203.@.113.42")[0][0] == "ip_address"  # OCR read 0 as @
+assert ("email", "maria.gonzalez@example. com") in kinds("SUPPORT_EMAIL=maria.gonzalez@example. com")  # OCR space
+assert not any(k == "email" for k, _ in kinds("ping me@site. Thanks"))
 assert not kinds("build 1.2.3.4") and not kinds("v1.O.2.3")
 for line, value in [("Bank account: 000123456789", "000123456789"), ("Routing: 110000000", "110000000"),
                     ("Driver license: D1234567", "D1234567"), ("pin: 8842", "8842"), ("the door code is 4471", "4471"),

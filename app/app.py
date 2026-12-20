@@ -3,6 +3,7 @@
     python app.py                # run in the system tray / menu bar
     python app.py image.png      # open one image in the editor
     python app.py --scan a.png   # print findings as JSON, no window (exit 0 clean, 1 found, 2 error)
+    python app.py --onboarding   # tray app + open the welcome tour (also: --settings, --popover)
 
 Screenshot shortcut -> clipboard image -> analyze in a QThread -> editor opens
 only if something is flagged. Unredacted images stay in RAM; only the redacted
@@ -28,6 +29,7 @@ from PySide6.QtWidgets import (QApplication, QFrame, QGraphicsItem, QGraphicsRec
 
 import pipeline
 from redact import redact
+import shortcuts as sc
 from version import __version__
 
 HERE = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))  # PyInstaller unpacks data to _MEIPASS
@@ -485,17 +487,22 @@ class Toast(QWidget):
 
 
 # ---------------------------------------------------------------- screenshot shortcut
-# Only these shortcuts are acted on; other keys are ignored and never stored.
+# Only the user's screenshot shortcuts (self.shortcuts) are acted on; other keys are ignored and never stored.
 class MacHotkeys:
-    """Native event tap on the main run loop. pynput is not used here: it calls a keyboard API
-    off the main thread, which makes recent macOS kill the process."""
-    DIGITS = {20, 21, 23, 22}  # virtual key codes for 3, 4, 5, 6
+    """Native listen-only event tap on the main run loop: it watches, so macOS still takes the screenshot.
+    pynput is not used here: it calls a keyboard API off the main thread, which makes recent macOS kill the process."""
 
-    def __init__(self, on_shot):
+    def __init__(self, on_shot, shortcuts):
         import Quartz as Q
-        self.Q, self.on_shot = Q, on_shot
-        if not Q.CGPreflightListenEventAccess():
-            Q.CGRequestListenEventAccess()  # shows the macOS permission prompt
+        self.Q, self.on_shot, self.shortcuts = Q, on_shot, shortcuts
+        self.tap = None
+        self.start()
+
+    def start(self):
+        """(Re)create the tap; call again after Input Monitoring is granted."""
+        Q = self.Q
+        if self.tap:
+            return
         self.tap = Q.CGEventTapCreate(Q.kCGSessionEventTap, Q.kCGHeadInsertEventTap, Q.kCGEventTapOptionListenOnly,
                                       Q.CGEventMaskBit(Q.kCGEventKeyDown), self.event, None)
         if self.tap:
@@ -507,9 +514,11 @@ class MacHotkeys:
         if kind in (Q.kCGEventTapDisabledByTimeout, Q.kCGEventTapDisabledByUserInput):
             Q.CGEventTapEnable(self.tap, True)
             return event
-        want = Q.kCGEventFlagMaskCommand | Q.kCGEventFlagMaskShift
-        if (Q.CGEventGetFlags(event) & want == want
-                and Q.CGEventGetIntegerValueField(event, Q.kCGKeyboardEventKeycode) in self.DIGITS):
+        flags = Q.CGEventGetFlags(event)
+        mods = {name for name, mask in (("cmd", Q.kCGEventFlagMaskCommand), ("shift", Q.kCGEventFlagMaskShift),
+                                        ("ctrl", Q.kCGEventFlagMaskControl), ("alt", Q.kCGEventFlagMaskAlternate))
+                if flags & mask}
+        if sc.any_match(self.shortcuts, mods, Q.CGEventGetIntegerValueField(event, Q.kCGKeyboardEventKeycode)):
             self.on_shot()
         return event
 
@@ -522,27 +531,31 @@ class MacHotkeys:
 
 
 class WinHotkeys:
-    def __init__(self, on_shot):
+    def __init__(self, on_shot, shortcuts):
         from pynput import keyboard
-        self.kb, self.on_shot, self.held = keyboard, on_shot, set()
+        self.kb, self.on_shot, self.held, self.shortcuts = keyboard, on_shot, set(), shortcuts
         self.listener = keyboard.Listener(on_press=self.press, on_release=self.release)
         self.listener.start()
 
     def modifier(self, key):
         k = self.kb.Key
-        for name in ("cmd", "shift"):  # pynput calls the Windows key "cmd"
+        for name in ("cmd", "shift", "ctrl", "alt"):  # pynput calls the Windows key "cmd"
             if key in (getattr(k, name), getattr(k, name + "_l"), getattr(k, name + "_r")):
                 return name
 
     def press(self, key):
         if mod := self.modifier(key):
             self.held.add(mod)
-        elif key == self.kb.Key.print_screen or (
-                self.held >= {"cmd", "shift"} and getattr(key, "vk", None) == 0x53):
-            self.on_shot()
+        else:
+            vk = getattr(key, "vk", None) or getattr(getattr(key, "value", None), "vk", None)
+            if vk is not None and sc.any_match(self.shortcuts, self.held, vk):
+                self.on_shot()
 
     def release(self, key):
         self.held.discard(self.modifier(key))
+
+    def start(self):
+        pass
 
     def working(self):
         return self.listener.is_alive()
@@ -592,7 +605,10 @@ class Guard(QWidget):
 
     def __init__(self, tray=True):
         super().__init__()
-        self.editors, self.armed_until, self.always_open = [], 0.0, False
+        from ui import UI, Prefs  # Qt Quick loads only for the tray app, not for --scan
+        self.editors, self.armed_until, self.always_open, self.paused = [], 0.0, False, False
+        self.prefs = Prefs()
+        self.shortcuts = self.prefs.shortcuts()
         self.toast, self.pending = Toast(), 0
         self.counter = clipboard_counter()
         self.analyzer = Analyzer()
@@ -601,14 +617,18 @@ class Guard(QWidget):
         self.analyzer.no_image.connect(self.no_image)
         self.analyzer.start()
         self.shot.connect(self.arm)
-        self.hotkeys = self.tray = None
+        self.hotkeys = self.tray = self.ui = None
         if tray:
+            self.ui = UI(self, self.prefs)
             self.make_tray()
             try:
-                self.hotkeys = (MacHotkeys if sys.platform == "darwin" else WinHotkeys)(self.shot.emit)
+                self.hotkeys = (MacHotkeys if sys.platform == "darwin" else WinHotkeys)(self.shot.emit, self.shortcuts)
             except Exception as e:
                 print(f"[app] shortcut listener unavailable: {e}")
-            QTimer.singleShot(1500, self.report_start)
+            if not self.prefs.get("hasCompletedOnboarding", False):
+                QTimer.singleShot(400, self.ui.show_onboarding)  # the tour covers permissions and setup
+            else:
+                QTimer.singleShot(1500, self.report_start)
             self.timer = QTimer(self, interval=POLL_MS, timeout=self.poll)
             self.timer.start()
 
@@ -620,15 +640,52 @@ class Guard(QWidget):
         return QIcon(draw_mark(64))
 
     def make_tray(self):
+        """Left-click opens the popover (ui/Popover.qml); right-click opens this native menu."""
         self.menu = QMenu()
-        check = QAction("Check clipboard now", self, triggered=lambda: self.check(asked=True))
-        leave = QAction("Quit Veil", self, triggered=QApplication.quit)
-        about = QAction(f"Veil {__version__}", self, enabled=False)
-        self.menu.addActions([about, check, leave])
+        self.pause_action = QAction("Pause Veil", self, checkable=True, toggled=self.set_paused)
+        self.menu.addAction(QAction(f"Veil {__version__}", self, enabled=False))
+        self.menu.addSeparator()
+        self.menu.addAction(self.pause_action)
+        self.menu.addAction(QAction("Check clipboard now", self, triggered=lambda: self.check(asked=True)))
+        self.menu.addSeparator()
+        self.menu.addAction(QAction("Settings…", self, triggered=self.ui.show_settings))
+        self.menu.addAction(QAction("Replay Welcome Tour", self, triggered=self.ui.show_onboarding))
+        self.menu.addSeparator()
+        self.menu.addAction(QAction("Quit Veil", self, triggered=QApplication.quit))
         self.tray = QSystemTrayIcon(self.tray_icon(), self)
         self.tray.setToolTip("Veil")
-        self.tray.setContextMenu(self.menu)
+        self.tray.activated.connect(self.tray_clicked)  # no setContextMenu: on macOS it would take every click
         self.tray.show()
+
+    def tray_clicked(self, reason):
+        R = QSystemTrayIcon.ActivationReason
+        right = reason == R.Context
+        if sys.platform == "darwin" and reason == R.Trigger:
+            from AppKit import NSApp
+            ev = NSApp.currentEvent()  # right-click or control-click on the menu bar icon
+            right = bool(ev) and (ev.type() in (3, 4) or bool(ev.modifierFlags() & (1 << 18)))
+        if right:
+            self.ui.hide_popover()
+            self.menu.popup(QCursor.pos())
+        elif reason in (R.Trigger, R.DoubleClick):
+            self.ui.toggle_popover(self.tray.geometry())
+
+    # ---- state the UI reads and changes
+    def set_paused(self, on):
+        self.paused = bool(on)
+        self.pause_action.setChecked(self.paused)
+        self.pause_action.setText("Resume Veil" if self.paused else "Pause Veil")
+        self.ui.backend.pausedChanged.emit()
+
+    def set_shortcuts(self, value):
+        self.shortcuts[:] = value  # the listener holds the same list object
+
+    def restart_hotkeys(self):
+        if self.hotkeys:
+            self.hotkeys.start()
+
+    def listening(self):
+        return bool(self.hotkeys and self.hotkeys.working())
 
     def report_start(self):
         if not self.hotkeys or not self.hotkeys.working():
@@ -647,6 +704,8 @@ class Guard(QWidget):
             self.tray.showMessage("Veil", text, QSystemTrayIcon.MessageIcon.Warning, 8000)
 
     def arm(self):
+        if self.paused:
+            return
         self.armed_until = time.monotonic() + ARM_SECONDS
 
     def poll(self):
@@ -654,6 +713,8 @@ class Guard(QWidget):
         if now == self.counter:
             return
         self.counter = now
+        if self.paused:
+            return
         listening = self.hotkeys and self.hotkeys.working()
         if listening and time.monotonic() > self.armed_until:
             return  # an ordinary copy, not a screenshot
@@ -684,6 +745,8 @@ class Guard(QWidget):
     def analyzed(self, image, result):
         flagged = bool(result["findings"] or result["errors"])  # a failed check must not look like a clean one
         self.job_done(clean=not flagged)
+        if self.ui:
+            self.ui.backend.on_checked(len(result["findings"]))
         if flagged or self.always_open:
             self.open_editor(image, result["findings"], result["errors"])
 
@@ -703,6 +766,8 @@ class Guard(QWidget):
         except Exception as e:
             self.warn(f"Could not copy the redacted image, the original may still be on the clipboard: {e}")
         self.counter = clipboard_counter()  # don't re-check our own image
+        if not self.prefs.get("saveCopies", True):
+            return
         path = SAVE_DIR / f"Veil {datetime.now():%Y-%m-%d %H.%M.%S.%f}.png"
         try:
             SAVE_DIR.mkdir(parents=True, exist_ok=True)
@@ -747,7 +812,8 @@ def main():
     load_fonts()
     app.setWindowIcon(QIcon(draw_mark(256)))
     signal.signal(signal.SIGINT, signal.SIG_DFL)  # Ctrl+C in the terminal quits
-    if len(sys.argv) > 1:
+    preview = sys.argv[1] if sys.argv[1:2] and sys.argv[1] in ("--onboarding", "--popover", "--settings") else None
+    if len(sys.argv) > 1 and not preview:
         image = cv2.imread(sys.argv[1])
         if image is None:
             raise SystemExit(f"Could not read {sys.argv[1]}")
@@ -760,6 +826,13 @@ def main():
         if sys.platform == "darwin":  # menu bar only, no Dock icon
             from AppKit import NSApp
             NSApp.setActivationPolicy_(1)
+        # --onboarding / --settings / --popover open that window right away, to preview or tweak it
+        if preview == "--onboarding" and guard.prefs.get("hasCompletedOnboarding", False):  # else it opens anyway
+            QTimer.singleShot(300, guard.ui.show_onboarding)
+        elif preview == "--settings":
+            QTimer.singleShot(300, guard.ui.show_settings)
+        elif preview == "--popover":
+            QTimer.singleShot(600, lambda: guard.ui.toggle_popover(guard.tray.geometry()))
     app.aboutToQuit.connect(guard.shutdown)
     sys.exit(app.exec())
 
