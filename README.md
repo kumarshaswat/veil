@@ -107,9 +107,8 @@ Help is welcome: see [Contributing](CONTRIBUTING.md).
 ```
 app/        Python engine and desktop app (OCR, detectors, merge, redaction, tray app, evaluation)
 packaging/  PyInstaller spec, macOS .dmg and Windows installer scripts
-site/       Website (Next.js, static export)
 brand/      Logo and brand notes
-docs/       Feature ideas and copy
+docs/       Feature ideas
 ```
 
 ## Roadmap

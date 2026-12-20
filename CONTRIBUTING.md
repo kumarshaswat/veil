@@ -73,11 +73,3 @@ Check a build with `dist/Veil.app/Contents/MacOS/Veil --scan app/data/sahas_01.p
 3. The release workflow builds both apps, smoke-tests them and publishes a GitHub Release with the notes from the changelog.
    Tags with a suffix (`v0.4.0-rc1`) are published as pre-releases.
 
-## Website
-
-```bash
-cd site
-npm install
-npm run dev      # http://localhost:3000
-npm run build    # static site in site/out/
-```

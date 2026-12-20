@@ -16,8 +16,9 @@ Item {
     readonly property bool canContinue: true
 
     function restart() {
-        started = false; step = 0
-        veil.practiceArmed = false
+        started = false
+        step = veil.takeResumeStep()  // after "quit and reopen" for a permission, come back to that page
+        veil.practiceArmed = (step === 3)
         kick.restart()
         root.forceActiveFocus()
     }
@@ -52,14 +53,14 @@ Item {
         id: glass
         anchors.fill: parent
         opacity: root.started ? 1 : 0
-        glow: root.step === 0 ? 1 : (root.step === 6 ? 0.62 : 0.32)
-        center: root.step === 0 || root.step === 6 ? Qt.vector2d(0.5, 0.40) : Qt.vector2d(0.5, 0.15)
+        glow: root.step === 0 || root.step === 6 ? 1 : 0.55
+        center: root.step === 0 || root.step === 6 ? Qt.vector2d(0.86, 0.08) : Qt.vector2d(0.98, -0.06)
         Behavior on opacity { NumberAnimation { duration: 1400; easing.type: Easing.OutCubic } }
     }
     Rectangle {  // keeps text readable over the glow on content pages
         anchors.fill: parent
         color: t.bg
-        opacity: root.step === 0 || root.step === 6 ? 0 : (veil.glass ? 0.28 : 0.45)
+        opacity: root.step === 0 || root.step === 6 ? 0 : (veil.glass ? 0.12 : 0.35)
         Behavior on opacity { NumberAnimation { duration: 500 } }
     }
 
@@ -95,7 +96,7 @@ Item {
                     id: title
                     width: parent.width; horizontalAlignment: Text.AlignHCenter
                     textFormat: Text.StyledText
-                    text: "Screenshots that<br><font color='" + t.accentSoft + "'>hide your secrets.</font>"
+                    text: "<font color='" + t.muted + "'>Screenshots that</font><br>hide your secrets."
                     font.family: t.font; font.pixelSize: 44; font.weight: Font.DemiBold; font.letterSpacing: -1.4
                     lineHeight: 1.05; color: t.fg
                 }
@@ -108,7 +109,7 @@ Item {
                     id: sub0
                     width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
                     text: "Veil checks every screenshot and blacks out keys, passwords and personal data before you paste. Let’s get you set up."
-                    font.family: t.font; font.pixelSize: 15; lineHeight: 1.3; color: t.muted
+                    font.family: t.font; font.pixelSize: 15; lineHeight: 1.3; color: t.fg; opacity: 0.74
                 }
             }
             Item { width: 1; height: 28 }
@@ -134,11 +135,10 @@ Item {
         id: p1; index: 1
         Column {
             anchors.horizontalCenter: parent.horizontalCenter
-            y: 76
+            y: 64
             spacing: 30
             StepHeader {
                 on: p1.on; anchors.horizontalCenter: parent.horizontalCenter
-                eyebrow: "Step 1 of 4  ·  Permissions"
                 title: veil.platform === "mac" ? "Two quick things on your Mac" : "Nothing to allow on Windows"
                 sub: veil.platform === "mac" ? "Veil needs to notice your screenshot shortcut and see the image you capture. Nothing leaves this computer."
                                              : "Windows lets Veil see your screenshot shortcut and the clipboard without extra permissions."
@@ -152,12 +152,13 @@ Item {
                         anchors.fill: parent
                         glyph: "⌘"
                         title: "Input Monitoring"
-                        body: veil.platform === "mac" ? "Lets Veil notice the screenshot shortcut you pick next. It listens for those keys only and never records typing."
-                                                      : "Veil listens only for the screenshot shortcuts you pick next."
+                        body: veil.platform !== "mac" ? "Veil listens only for the screenshot shortcuts you pick next."
+                            : veil.inputMonitoring ? "Lets Veil notice the screenshot shortcut you pick next. It listens for those keys only and never records typing."
+                            : "Lets Veil notice your screenshot shortcut. Already on in System Settings? After an update, remove Veil with − and add it again."
                         done: veil.inputMonitoring
                         doneText: veil.listening || veil.platform !== "mac" ? "Allowed" : "Allowed · relaunch to finish"
                         action: !veil.inputMonitoring ? "Allow…" : (!veil.listening && veil.platform === "mac" ? "Relaunch" : "")
-                        onActivated: veil.inputMonitoring ? veil.relaunch() : veil.requestInputMonitoring()
+                        onActivated: veil.inputMonitoring ? veil.relaunch(1) : veil.requestInputMonitoring()
                     }
                 }
                 Reveal {
@@ -186,11 +187,10 @@ Item {
         id: p2; index: 2
         Column {
             anchors.horizontalCenter: parent.horizontalCenter
-            y: 76
+            y: 64
             spacing: 28
             StepHeader {
                 on: p2.on; anchors.horizontalCenter: parent.horizontalCenter
-                eyebrow: "Step 2 of 4  ·  Your shortcut"
                 title: "How do you take screenshots?"
                 sub: "Pick every shortcut you use, or record your own if a screenshot app gives you a different one. Veil reacts to these keys only."
             }
@@ -208,11 +208,10 @@ Item {
         readonly property bool caught: veil.practiceCount > 0
         Column {
             anchors.horizontalCenter: parent.horizontalCenter
-            y: 76
+            y: 64
             spacing: 26
             StepHeader {
                 on: p3.on; anchors.horizontalCenter: parent.horizontalCenter
-                eyebrow: "Step 3 of 4  ·  Try it"
                 title: p3.caught ? "Caught it." : "Take a screenshot of this card"
                 sub: p3.caught ? "That editor is what you’ll see whenever Veil finds something. Clean screenshots just get a quick check mark."
                                : "Use " + root.firstShortcut + " and drag over the card. Everything on it is fake."
@@ -288,7 +287,6 @@ Item {
             spacing: 18
             StepHeader {
                 on: p4.on; anchors.horizontalCenter: parent.horizontalCenter
-                eyebrow: "What Veil does"
                 title: "It catches what you’d miss"
                 sub: "Hover a card to peek at what was hidden."
             }
@@ -379,11 +377,10 @@ Item {
         id: p5; index: 5
         Column {
             anchors.horizontalCenter: parent.horizontalCenter
-            y: 76
+            y: 64
             spacing: 30
             StepHeader {
                 on: p5.on; anchors.horizontalCenter: parent.horizontalCenter
-                eyebrow: "When Veil finds something"
                 title: "You get the final say"
                 sub: "The editor opens with everything blacked out. Adjust it, then paste as usual."
             }
@@ -478,8 +475,10 @@ Item {
         visible: opacity > 0.01
         Behavior on opacity { NumberAnimation { duration: 300 } }
         Rectangle { anchors { left: parent.left; right: parent.right; top: parent.top } height: 1; color: t.line }
-        Row {  // progress segments
-            anchors { left: parent.left; leftMargin: 28; verticalCenter: parent.verticalCenter }
+        Row {  // progress segments, top right (opposite the window buttons)
+            parent: root
+            anchors { right: parent.right; rightMargin: 24; top: parent.top; topMargin: 20 }
+            opacity: bar.opacity
             spacing: 6
             Repeater {
                 model: root.steps - 2

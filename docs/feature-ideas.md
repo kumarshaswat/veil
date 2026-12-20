@@ -19,8 +19,3 @@
 - **Mobile**: iOS share extension / Android screenshot observer.
 - **Compliance exports**: counts-only reports for SOC 2 / HIPAA / PCI evidence.
 - **SDK/API (local)**: `veil scan image.png --json` CLI for CI pipelines that publish screenshots (docs, e2e test artifacts).
-
-## Growth / site ideas
-- Interactive "drop your screenshot" demo on the site running tesseract.js + the regex set in-browser.
-- "Leak of the week" blog: real public incidents of keys leaked via screenshots.
-- Comparison pages: Veil vs. manual cropping, vs. cloud redaction tools.

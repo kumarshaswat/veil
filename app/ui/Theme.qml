@@ -1,12 +1,12 @@
 import QtQuick
 
-// Colours from the website (site/app/globals.css), dark and light, plus motion settings.
+// Veil's brand colours (brand/BRAND.md), dark and light, plus motion settings.
 QtObject {
     readonly property bool dark: veil.dark
     readonly property bool motion: !veil.reduceMotion
     readonly property color bg: dark ? "#202129" : "#ecebf5"
     // over native frosted glass the base is see-through; without it, solid
-    readonly property color base: veil.glass ? (dark ? Qt.rgba(0.11, 0.115, 0.14, 0.62) : Qt.rgba(0.93, 0.925, 0.965, 0.55)) : bg
+    readonly property color base: veil.glass ? (dark ? Qt.rgba(0.11, 0.115, 0.14, 0.40) : Qt.rgba(0.93, 0.925, 0.965, 0.36)) : bg
     readonly property color card: dark ? Qt.rgba(0.153, 0.157, 0.196, 0.78) : Qt.rgba(1, 1, 1, 0.72)
     readonly property color cardHover: dark ? Qt.rgba(0.20, 0.205, 0.25, 0.92) : Qt.rgba(1, 1, 1, 0.95)
     readonly property color fg: dark ? "#eceaf7" : "#202129"

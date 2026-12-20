@@ -16,7 +16,7 @@ Background stops, lightest → darkest: **#dabbe9 · #5359bb · #353974 · #2021
 | accent (buttons) | #5359bb | #5359bb |
 | accent text | #dabbe9 | #3f44a6 |
 
-## Background recipe (Pryzm settings, recreated in `site/components/glass-glow.tsx`)
+## Background recipe (Pryzm settings, recreated in `app/ui/glass.frag`)
 - Gradient: radial, center 0.50/0.45 (drifts), warp 0.60, flow animated (FLOW 0.25), scale 1.30, detail 1, contrast 1.25
 - Glass: 18 liquid-glass strips (Aceternity Liquid Glass optics: scale 100, bevel 40, tint 0.02), left rim catch-light, shade to the right
 - Dither: blue noise, scale 1, 8 levels, strength 1, RGB

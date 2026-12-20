@@ -1,4 +1,4 @@
-// Veil's reeded-glass glow (adapted from site/components/glass-glow.tsx) for Qt Quick's ShaderEffect.
+// Veil's reeded-glass glow for Qt Quick's ShaderEffect.
 // Diagonal liquid-glass strips over a drifting radial gradient, dithered, with alpha falling off at the
 // edges so the native frosted window shows through. Compile: pyside6-qsb --qt6 -o glass.frag.qsb glass.frag
 #version 440

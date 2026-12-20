@@ -154,6 +154,15 @@ def ago(t: float) -> str:
 
 
 # ---------------------------------------------------------------- native window material
+def _has_class(name: str) -> bool:
+    import objc
+    try:
+        objc.lookUpClass(name)
+        return True
+    except objc.nosuchclass_error:
+        return False
+
+
 def apply_material(view: QQuickView, kind: str) -> bool:
     """Frosted glass behind the QML scene. kind: "window" (hidden title bar) or "popover". True if applied."""
     if not MAC:
@@ -172,20 +181,26 @@ def apply_material(view: QQuickView, kind: str) -> bool:
         from AppKit import NSColor, NSVisualEffectView, NSWindowBelow
         content = objc.objc_object(c_void_p=int(view.winId()))
         window = content.window()
-        fx = NSVisualEffectView.alloc().initWithFrame_(content.frame())
-        fx.setMaterial_(21 if kind == "window" else 6)  # underWindowBackground / popover
-        fx.setBlendingMode_(0)  # behind window: blur the desktop
-        fx.setState_(1)  # always active, even when the window isn't focused
+        glass = objc.lookUpClass("NSGlassEffectView") if kind == "popover" and _has_class("NSGlassEffectView") else None
+        if glass:  # macOS 26: the system's Liquid Glass, like native menu bar extras
+            fx = glass.alloc().initWithFrame_(content.frame())
+            fx.setCornerRadius_(18)
+        else:
+            fx = NSVisualEffectView.alloc().initWithFrame_(content.frame())
+            fx.setMaterial_(21 if kind == "window" else 6)  # underWindowBackground / popover
+            fx.setBlendingMode_(0)  # behind window: blur the desktop
+            fx.setState_(1)  # always active, even when the window isn't focused
         fx.setAutoresizingMask_(18)  # width + height sizable
         if kind == "window":
             window.setStyleMask_(window.styleMask() | (1 << 15))  # full-size content view
             window.setTitlebarAppearsTransparent_(True)
             window.setTitleVisibility_(1)  # hidden
             window.setMovableByWindowBackground_(True)
-        else:
+        elif not glass:
             fx.setWantsLayer_(True)
-            fx.layer().setCornerRadius_(14)
+            fx.layer().setCornerRadius_(18)
             fx.layer().setMasksToBounds_(True)
+        fx.setFrame_(content.superview().bounds())  # after the style change, so it also covers the title bar strip
         window.setOpaque_(False)
         window.setBackgroundColor_(NSColor.clearColor())
         window.setHasShadow_(True)
@@ -209,12 +224,14 @@ class Backend(QObject):
     generalChanged = Signal()
     popoverOpened = Signal()
     recorded = Signal(str)  # label of a newly recorded shortcut
+    tapKey = Signal("QVariantList", int)  # from the system-wide listener (any thread) while recording
 
     def __init__(self, guard, prefs: Prefs):
         super().__init__()
         self.guard, self.prefs = guard, prefs
         self._reduce = reduce_motion()
-        self._input, self._clipboard = input_monitoring(), screenshots_to_clipboard()
+        self._input, self._clipboard = self._input_now(), screenshots_to_clipboard()
+        self.tapKey.connect(self._record)
         self._recording, self._practice_armed, self._practice = False, False, 0
         self.material = False
         hints = QGuiApplication.styleHints()
@@ -232,15 +249,18 @@ class Backend(QObject):
     autoplay = Property(int, lambda self: int(os.environ.get("VEIL_AUTOPLAY", "0")), constant=True)  # ms per step, renders only
     version = Property(str, lambda self: __version__, constant=True)
 
+    def _input_now(self):
+        # macOS can report "off" for a build whose old grant no longer matches; key events arriving prove it's on
+        return input_monitoring() or self.guard.listening()
+
     @Slot()
     def refresh(self):
-        reduce, inp, clip = reduce_motion(), input_monitoring(), screenshots_to_clipboard()
+        self.guard.restart_hotkeys()  # no-op once the listener exists; picks up a grant made while open
+        reduce, inp, clip = reduce_motion(), self._input_now(), screenshots_to_clipboard()
         if reduce != self._reduce:
             self._reduce = reduce
             self.motionChanged.emit()
         if (inp, clip) != (self._input, self._clipboard):
-            if inp and not self._input:
-                self.guard.restart_hotkeys()
             self._input, self._clipboard = inp, clip
             self.permissionsChanged.emit()
         self.statsChanged.emit()  # keeps "2 min ago" fresh
@@ -262,8 +282,10 @@ class Backend(QObject):
         if MAC:
             subprocess.Popen(["open", "-b", "com.apple.screenshot.launcher"])
 
-    @Slot()
-    def relaunch(self):
+    @Slot(int)
+    def relaunch(self, step=0):
+        if step:
+            self.prefs.set("resumeStep", step)  # onboarding picks up where it left off
         args = [sys.executable] if getattr(sys, "frozen", False) else [sys.executable, str(Path(__file__).with_name("app.py"))]
         subprocess.Popen(args)
         QGuiApplication.quit()
@@ -301,7 +323,9 @@ class Backend(QObject):
     def startRecording(self):
         if not self._recording:
             self._recording = True
-            QGuiApplication.instance().installEventFilter(self)
+            QGuiApplication.instance().installEventFilter(self)  # keys typed into Veil's window
+            if self.guard.hotkeys:  # system-wide, so a shortcut another app grabs (e.g. ⇧⌘S) still records
+                self.guard.hotkeys.recorder = lambda mods, key: self.tapKey.emit(mods, key)
             self.recordingChanged.emit()
 
     @Slot()
@@ -309,7 +333,19 @@ class Backend(QObject):
         if self._recording:
             self._recording = False
             QGuiApplication.instance().removeEventFilter(self)
+            if self.guard.hotkeys:
+                self.guard.hotkeys.recorder = None
             self.recordingChanged.emit()
+
+    @Slot("QVariantList", int)
+    def _record(self, mods, key):
+        if not self._recording:
+            return
+        shot = sc.make(list(mods), key, "Your shortcut")
+        if shot["label"] not in self._labels():
+            self._set_shortcuts(self.prefs.shortcuts() + [shot])
+        self.stopRecording()
+        self.recorded.emit(shot["label"])
 
     def eventFilter(self, obj, event):
         """While recording, the next key press with a non-modifier key becomes a shortcut. Esc cancels."""
@@ -329,11 +365,7 @@ class Backend(QObject):
         key = event.nativeVirtualKey()
         if not key or (MAC and key in sc.MAC_MODIFIER_KEYS):
             return True
-        shot = sc.make(mods, key, "Your shortcut")
-        if shot["label"] not in self._labels():
-            self._set_shortcuts(self.prefs.shortcuts() + [shot])
-        self.stopRecording()
-        self.recorded.emit(shot["label"])
+        self._record(mods, key)
         return True
 
     @Slot(str)
@@ -428,6 +460,13 @@ class Backend(QObject):
         self.generalChanged.emit()
 
     # ---- onboarding
+    @Slot(result=int)
+    def takeResumeStep(self):
+        step = self.prefs.get("resumeStep", 0)
+        if step:
+            self.prefs.set("resumeStep", 0)
+        return step
+
     @Slot()
     def finishOnboarding(self):
         self.prefs.set("hasCompletedOnboarding", True)
@@ -462,19 +501,22 @@ class UI:
                           | Qt.WindowType.WindowMinimizeButtonHint | Qt.WindowType.CustomizeWindowHint)
             view.setTitle("Welcome to Veil" if name == "Onboarding" else "Veil Settings")
         w, h = self.SIZES[name]
-        view.setMinimumSize(QSize(w, h))
-        view.setMaximumSize(QSize(w, h))
+        if not popover:
+            view.setMinimumSize(QSize(w, h))
+            view.setMaximumSize(QSize(w, h))
         view.resize(w, h)
         view.setColor(QColor(0, 0, 0, 0))
         view.create()  # native window first, so the frosted glass can be attached before the scene loads
         self.backend.material = apply_material(view, "popover" if popover else "window")
         view.rootContext().setContextProperty("veil", self.backend)
-        view.setResizeMode(QQuickView.ResizeMode.SizeRootObjectToView)
+        view.setResizeMode(QQuickView.ResizeMode.SizeViewToRootObject if popover
+                           else QQuickView.ResizeMode.SizeRootObjectToView)  # the popover grows with its content
         view.setSource(QUrl.fromLocalFile(str(QML_DIR / f"{name}.qml")))
         if view.status() == QQuickView.Status.Error:
             raise RuntimeError("; ".join(e.toString() for e in view.errors()))
         if popover:
-            view.activeChanged.connect(lambda: view.isVisible() and not view.isActive() and view.hide())
+            if not self.backend.autoplay:  # renders keep it open for the screenshot
+                view.activeChanged.connect(lambda: view.isVisible() and not view.isActive() and view.hide())
         else:
             view.visibleChanged.connect(lambda shown: self._window_closed(name) if not shown else None)
         self.views[name] = view

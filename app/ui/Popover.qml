@@ -3,7 +3,8 @@ import QtQuick
 // Left-click on the menu bar / tray icon: status, shortcuts, stats and quick actions.
 Item {
     id: root
-    width: 320; height: 470
+    width: 320
+    height: col.y + col.height + 18 + footer.height + 14  // the window follows (ui.py)
     Theme { id: t }
     property bool shown: false
     Connections {
@@ -15,9 +16,9 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        radius: 14
-        color: veil.glass ? (t.dark ? Qt.rgba(0.11, 0.115, 0.14, 0.45) : Qt.rgba(0.97, 0.965, 0.99, 0.5)) : t.bg
-        border.width: 1; border.color: t.line
+        radius: 18
+        color: veil.glass ? "transparent" : t.bg  // the system glass is the background
+        border.width: veil.glass ? 0 : 1; border.color: t.line
     }
 
     Column {
@@ -42,7 +43,7 @@ Item {
                             color: veil.paused ? t.warn : (veil.listening ? t.good : t.warn)
                         }
                         Text {
-                            text: veil.paused ? "Paused" : (veil.listening ? "Protecting your screenshots" : "Checking copied images")
+                            text: veil.paused ? "Paused" : (veil.listening ? "Protecting your screenshots" : "Can’t see your shortcut yet")
                             font.family: t.font; font.pixelSize: 12; color: t.muted
                         }
                     }
@@ -65,7 +66,7 @@ Item {
                 Text {
                     x: 12; width: parent.width - 100; anchors.verticalCenter: parent.verticalCenter
                     wrapMode: Text.WordWrap; font.family: t.font; font.pixelSize: 12; color: t.warn
-                    text: "Input Monitoring is off, so Veil checks every copied image."
+                    text: "Allow Input Monitoring so Veil knows when you take a screenshot."
                 }
                 PillButton { anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } small: true; text: "Fix"; onClicked: veil.requestInputMonitoring() }
             }
@@ -140,6 +141,7 @@ Item {
     }
 
     Item {  // footer
+        id: footer
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 14 }
         height: 28
         Rectangle { anchors { left: parent.left; right: parent.right; top: parent.top; topMargin: -8 } height: 1; color: t.line }

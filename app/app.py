@@ -10,6 +10,7 @@ only if something is flagged. Unredacted images stay in RAM; only the redacted
 result is written to disk and put back on the clipboard.
 """
 import json
+import os
 import queue
 import signal
 import sys
@@ -20,7 +21,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 from PIL import Image, ImageGrab
-from PySide6.QtCore import QEasingCurve, QPointF, QPropertyAnimation, QRectF, Qt, QThread, QTimer, Signal
+from PySide6.QtCore import QEasingCurve, QPointF, QPropertyAnimation, QRectF, Qt, QThread, QTimer, QUrl, Signal
 from PySide6.QtGui import (QAction, QColor, QCursor, QFont, QFontDatabase, QIcon, QImage, QPainter, QPainterPath,
                            QPen, QPixmap)
 from PySide6.QtWidgets import (QApplication, QFrame, QGraphicsItem, QGraphicsRectItem, QGraphicsScene,
@@ -41,7 +42,7 @@ MIN_BOX = 5  # px; smaller drags are treated as stray clicks
 PNG_SMALL = [cv2.IMWRITE_PNG_COMPRESSION, 6, cv2.IMWRITE_PNG_FILTER, cv2.IMWRITE_PNG_ALL_FILTERS]
 MODES = ("none", "blur", "black")
 MODE_NAMES = {"none": "Visible", "blur": "Blur", "black": "Blackout"}
-# Palette matches the website (site/app/globals.css, dark theme).
+# Veil's brand palette (brand/BRAND.md), dark theme.
 COLORS = {"sensitive": "#ff6b6b", "potentially_sensitive": "#ffb454", "manual": "#8b90e8"}
 PANEL, ACCENT, LILAC, INK = "#202129", "#5359bb", "#dabbe9", "#eceaf7"
 STYLE = """
@@ -488,6 +489,24 @@ class Toast(QWidget):
 
 # ---------------------------------------------------------------- screenshot shortcut
 # Only the user's screenshot shortcuts (self.shortcuts) are acted on; other keys are ignored and never stored.
+_target = None
+
+
+def _menu_target():
+    """One Objective-C object that forwards native menu clicks to the matching QAction."""
+    global _target
+    from Foundation import NSObject
+
+    if _target is None:
+        class VeilMenuTarget(NSObject):
+            def act_(self, item):
+                QTimer.singleShot(0, self.actions[int(item.representedObject())].trigger)
+
+        _target = VeilMenuTarget.alloc().init()
+    _target.actions = []
+    return _target
+
+
 class MacHotkeys:
     """Native listen-only event tap on the main run loop: it watches, so macOS still takes the screenshot.
     pynput is not used here: it calls a keyboard API off the main thread, which makes recent macOS kill the process."""
@@ -496,6 +515,8 @@ class MacHotkeys:
         import Quartz as Q
         self.Q, self.on_shot, self.shortcuts = Q, on_shot, shortcuts
         self.tap = None
+        self.seen = False  # a key event from another app arrived: proof Input Monitoring works for this build
+        self.recorder = None  # set while the user records a shortcut: called with (mods, keycode)
         self.start()
 
     def start(self):
@@ -503,8 +524,10 @@ class MacHotkeys:
         Q = self.Q
         if self.tap:
             return
-        self.tap = Q.CGEventTapCreate(Q.kCGSessionEventTap, Q.kCGHeadInsertEventTap, Q.kCGEventTapOptionListenOnly,
-                                      Q.CGEventMaskBit(Q.kCGEventKeyDown), self.event, None)
+        # HID level: sees a shortcut before a screenshot app's global hotkey swallows it
+        self.tap = Q.CGEventTapCreate(Q.kCGHIDEventTap, Q.kCGHeadInsertEventTap, Q.kCGEventTapOptionListenOnly,
+                                      Q.CGEventMaskBit(Q.kCGEventKeyDown) | Q.CGEventMaskBit(Q.kCGEventFlagsChanged),
+                                      self.event, None)
         if self.tap:
             self.source = Q.CFMachPortCreateRunLoopSource(None, self.tap, 0)
             Q.CFRunLoopAddSource(Q.CFRunLoopGetMain(), self.source, Q.kCFRunLoopCommonModes)
@@ -514,16 +537,26 @@ class MacHotkeys:
         if kind in (Q.kCGEventTapDisabledByTimeout, Q.kCGEventTapDisabledByUserInput):
             Q.CGEventTapEnable(self.tap, True)
             return event
+        if not self.seen:
+            from AppKit import NSWorkspace
+            front = NSWorkspace.sharedWorkspace().frontmostApplication()
+            self.seen = bool(front) and front.processIdentifier() != os.getpid()
+        if kind != Q.kCGEventKeyDown:
+            return event
         flags = Q.CGEventGetFlags(event)
         mods = {name for name, mask in (("cmd", Q.kCGEventFlagMaskCommand), ("shift", Q.kCGEventFlagMaskShift),
                                         ("ctrl", Q.kCGEventFlagMaskControl), ("alt", Q.kCGEventFlagMaskAlternate))
                 if flags & mask}
-        if sc.any_match(self.shortcuts, mods, Q.CGEventGetIntegerValueField(event, Q.kCGKeyboardEventKeycode)):
+        key = Q.CGEventGetIntegerValueField(event, Q.kCGKeyboardEventKeycode)
+        if self.recorder:
+            if key not in sc.MAC_MODIFIER_KEYS and (mods or key != 53):  # Esc alone cancels, in the window
+                self.recorder(sorted(mods), key)
+        elif sc.any_match(self.shortcuts, mods, key):
             self.on_shot()
         return event
 
     def working(self):
-        return bool(self.tap) and self.Q.CGPreflightListenEventAccess()
+        return bool(self.tap) and (self.seen or bool(self.Q.CGPreflightListenEventAccess()))
 
     def stop(self):
         if self.tap:
@@ -534,6 +567,7 @@ class WinHotkeys:
     def __init__(self, on_shot, shortcuts):
         from pynput import keyboard
         self.kb, self.on_shot, self.held, self.shortcuts = keyboard, on_shot, set(), shortcuts
+        self.recorder = None
         self.listener = keyboard.Listener(on_press=self.press, on_release=self.release)
         self.listener.start()
 
@@ -548,7 +582,10 @@ class WinHotkeys:
             self.held.add(mod)
         else:
             vk = getattr(key, "vk", None) or getattr(getattr(key, "value", None), "vk", None)
-            if vk is not None and sc.any_match(self.shortcuts, self.held, vk):
+            if vk is not None and self.recorder:
+                if self.held or vk != 0x1B:  # Esc alone cancels, in the window
+                    self.recorder(sorted(self.held), vk)
+            elif vk is not None and sc.any_match(self.shortcuts, self.held, vk):
                 self.on_shot()
 
     def release(self, key):
@@ -666,9 +703,31 @@ class Guard(QWidget):
             right = bool(ev) and (ev.type() in (3, 4) or bool(ev.modifierFlags() & (1 << 18)))
         if right:
             self.ui.hide_popover()
-            self.menu.popup(QCursor.pos())
+            if sys.platform == "darwin":
+                self.native_menu()
+            else:
+                self.menu.popup(QCursor.pos())
         elif reason in (R.Trigger, R.DoubleClick):
             self.ui.toggle_popover(self.tray.geometry())
+
+    def native_menu(self):
+        """The real macOS menu (system material and style); Qt draws its own for a popup() QMenu."""
+        from AppKit import NSEvent, NSMenu, NSMenuItem
+        menu = NSMenu.alloc().init()
+        menu.setAutoenablesItems_(False)
+        target = _menu_target()
+        for action in self.menu.actions():
+            if action.isSeparator():
+                menu.addItem_(NSMenuItem.separatorItem())
+                continue
+            item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(action.text(), "act:", "")
+            item.setTarget_(target)
+            item.setEnabled_(action.isEnabled())
+            item.setState_(1 if action.isChecked() else 0)
+            item.setRepresentedObject_(len(target.actions))
+            target.actions.append(action)
+            menu.addItem_(item)
+        menu.popUpMenuPositioningItem_atLocation_inView_(None, NSEvent.mouseLocation(), None)
 
     # ---- state the UI reads and changes
     def set_paused(self, on):
@@ -778,6 +837,9 @@ class Guard(QWidget):
     def shutdown(self):
         if self.hotkeys:
             self.hotkeys.stop()
+        if self.ui:  # unload the QML before Python tears down the object it reads from
+            for view in self.ui.views.values():
+                view.setSource(QUrl())
         self.analyzer.jobs.put(None)
         self.analyzer.wait()
 
