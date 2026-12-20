@@ -27,7 +27,6 @@ jobs:
           python -m spacy download en_core_web_md
       - run: python test_detect.py
       - run: python test_app.py
-      - run: python test_ui.py
         env:
           QT_QPA_PLATFORM: offscreen
 

@@ -32,6 +32,8 @@ jobs:
           pip install -r app/requirements.txt pyinstaller
           python -m spacy download en_core_web_sm
           python -m spacy download en_core_web_md
+      - run: python test_ui.py
+        working-directory: app
       - run: packaging/vendor_tesseract.sh
       - run: pyinstaller --noconfirm packaging/veil.spec
       - name: Smoke test the built app
@@ -64,6 +66,8 @@ jobs:
           pip install -r app/requirements.txt pyinstaller
           python -m spacy download en_core_web_sm
           python -m spacy download en_core_web_md
+      - run: python test_ui.py
+        working-directory: app
       - run: packaging\windows\vendor_tesseract.ps1
       - run: pyinstaller --noconfirm packaging\veil.spec
       - name: Smoke test the built app

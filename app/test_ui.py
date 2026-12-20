@@ -1,4 +1,4 @@
-"""Run: python test_ui.py   Loads every QML screen and fails on any QML error."""
+"""Run: python test_ui.py   (macOS/Windows) Loads every QML screen and fails on any QML error. Runs in release builds."""
 import os
 import sys
 import tempfile
