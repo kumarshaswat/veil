@@ -24,7 +24,7 @@ Item {
                 Logo { size: 48; glow: false }
                 Column {
                     anchors.verticalCenter: parent.verticalCenter
-                    Text { text: "Settings"; font.family: t.font; font.pixelSize: 24; font.weight: Font.DemiBold; font.letterSpacing: -0.6; color: t.fg }
+                    Text { text: "Settings"; font.family: t.font; font.pixelSize: 24; font.weight: Font.Medium; font.letterSpacing: -0.6; color: t.fg }
                     Text { text: "Veil " + veil.version; font.family: t.font; font.pixelSize: 12; color: t.muted }
                 }
             }
@@ -88,7 +88,7 @@ Item {
         default property alias items: body.data
         spacing: 10
         width: col.width
-        Text { text: parent.title.toUpperCase(); font.family: t.font; font.pixelSize: 11; font.letterSpacing: 1.4; font.weight: Font.Medium; color: t.accentSoft }
+        Text { text: parent.title; font.family: t.font; font.pixelSize: 13; font.weight: Font.Medium; color: t.muted }
         Text { visible: parent.note !== ""; width: col.width; wrapMode: Text.WordWrap; text: parent.note; font.family: t.font; font.pixelSize: 12; color: t.muted }
         Column { id: body; spacing: 8; width: col.width }
     }

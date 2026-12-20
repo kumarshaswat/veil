@@ -4,7 +4,7 @@ import QtQuick
 Item {
     id: root
     width: 320
-    height: col.y + col.height + 18 + footer.height + 14  // the window follows (ui.py)
+    height: col.y + col.height + 20 + footer.height + 16  // the window follows (ui.py)
     Theme { id: t }
     property bool shown: false
     Connections {
@@ -23,7 +23,7 @@ Item {
 
     Column {
         id: col
-        x: 14; y: 14; width: parent.width - 28
+        x: 16; y: 16; width: parent.width - 32
         spacing: 12
 
         Reveal {  // header: logo, status, on/off
@@ -34,7 +34,7 @@ Item {
                 Column {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 2
-                    Text { text: "Veil"; font.family: t.font; font.pixelSize: 16; font.weight: Font.DemiBold; color: t.fg }
+                    Text { text: "Veil"; font.family: t.font; font.pixelSize: 16; font.weight: Font.Medium; color: t.fg }
                     Row {
                         spacing: 6
                         Rectangle {
@@ -76,7 +76,7 @@ Item {
             on: root.shown; delay: 60; width: col.width; height: keys.height + 22; rise: 8
             Column {
                 spacing: 8
-                Text { text: "LISTENING FOR"; font.family: t.font; font.pixelSize: 10; font.letterSpacing: 1.4; font.weight: Font.Medium; color: t.faint }
+                Text { text: "Listening for"; font.family: t.font; font.pixelSize: 12; color: t.muted }
                 Flow {
                     id: keys
                     width: col.width; spacing: 6
@@ -98,7 +98,7 @@ Item {
                         Column {
                             anchors.bottom: parent.bottom
                             spacing: 2
-                            Text { text: Number(modelData[0]).toLocaleString(Qt.locale(), "f", 0); font.family: t.font; font.pixelSize: 26; font.weight: Font.DemiBold; font.letterSpacing: -0.8; color: t.fg }
+                            Text { text: Number(modelData[0]).toLocaleString(Qt.locale(), "f", 0); font.family: t.font; font.pixelSize: 26; font.weight: Font.Medium; font.letterSpacing: -0.8; color: t.fg }
                             Text { text: modelData[1]; font.family: t.font; font.pixelSize: 11; color: t.muted }
                         }
                     }
@@ -142,7 +142,7 @@ Item {
 
     Item {  // footer
         id: footer
-        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 14 }
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 16 }
         height: 28
         Rectangle { anchors { left: parent.left; right: parent.right; top: parent.top; topMargin: -8 } height: 1; color: t.line }
         Text { anchors.verticalCenter: parent.verticalCenter; text: "Veil " + veil.version + "  ·  on-device"; font.family: t.font; font.pixelSize: 11; color: t.faint }

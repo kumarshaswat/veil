@@ -97,7 +97,7 @@ Item {
                     width: parent.width; horizontalAlignment: Text.AlignHCenter
                     textFormat: Text.StyledText
                     text: "<font color='" + t.muted + "'>Screenshots that</font><br>hide your secrets."
-                    font.family: t.font; font.pixelSize: 44; font.weight: Font.DemiBold; font.letterSpacing: -1.4
+                    font.family: t.font; font.pixelSize: 44; font.weight: Font.Medium; font.letterSpacing: -1.4
                     lineHeight: 1.05; color: t.fg
                 }
             }
@@ -212,7 +212,7 @@ Item {
             spacing: 26
             StepHeader {
                 on: p3.on; anchors.horizontalCenter: parent.horizontalCenter
-                title: p3.caught ? "Caught it." : "Take a screenshot of this card"
+                title: p3.caught ? "Caught it" : "Take a screenshot of this card"
                 sub: p3.caught ? "That editor is what you’ll see whenever Veil finds something. Clean screenshots just get a quick check mark."
                                : "Use " + root.firstShortcut + " and drag over the card. Everything on it is fake."
             }
@@ -227,17 +227,6 @@ Item {
                     border.width: p3.caught ? 2 : 1
                     border.color: p3.caught ? t.good : Qt.rgba(1, 1, 1, 0.12)
                     Behavior on border.color { ColorAnimation { duration: 300 } }
-                    Rectangle {  // waiting pulse
-                        anchors.fill: parent; anchors.margins: -6
-                        radius: 18; color: "transparent"
-                        border.width: 2; border.color: t.accent
-                        visible: !p3.caught && t.motion
-                        SequentialAnimation on opacity {
-                            running: p3.on && !p3.caught && t.motion; loops: Animation.Infinite
-                            NumberAnimation { from: 0; to: 0.7; duration: 900; easing.type: Easing.OutSine }
-                            NumberAnimation { to: 0; duration: 900; easing.type: Easing.InSine }
-                        }
-                    }
                     Column {
                         x: 22; y: 18; spacing: 9
                         Row {
@@ -262,10 +251,6 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         width: 8; height: 8; radius: 4
                         color: p3.caught ? t.good : t.accentSoft
-                        SequentialAnimation on scale {
-                            running: !p3.caught && t.motion; loops: Animation.Infinite
-                            NumberAnimation { to: 1.6; duration: 600 } NumberAnimation { to: 1; duration: 600 }
-                        }
                     }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
@@ -301,7 +286,7 @@ Item {
                     model: [
                         { kind: "line", eyebrow: "API keys & tokens", before: "AWS_SECRET=", secret: "wJalrXUtnFEMI", after: "" },
                         { kind: "line", eyebrow: "Passwords in chat", before: "password is ", secret: "Tr0ub4dor&3", after: "", sans: true },
-                        { kind: "stat", big: "30+", small: "kinds of secrets and personal data" },
+                        { kind: "stat", big: "25+", small: "kinds of secrets and personal data" },
                         { kind: "line", eyebrow: "Cards & bank numbers", before: "4242 ", secret: "4242 4242", after: " 4242" },
                         { kind: "hero" },
                         { kind: "line", eyebrow: "Names in chats", before: "", secret: "Maria Gonzalez", after: "  10:42 AM", sans: true },
@@ -345,7 +330,7 @@ Item {
                                 visible: cell.modelData.kind === "stat"
                                 anchors.bottom: parent.bottom
                                 spacing: 4
-                                Text { text: cell.modelData.big || ""; font.family: t.font; font.pixelSize: 30; font.weight: Font.DemiBold; font.letterSpacing: -1; color: t.fg }
+                                Text { text: cell.modelData.big || ""; font.family: t.font; font.pixelSize: 30; font.weight: Font.Medium; font.letterSpacing: -1; color: t.fg }
                                 Text { width: card.width - 32; wrapMode: Text.WordWrap; text: cell.modelData.small || ""; font.family: t.font; font.pixelSize: 12; color: t.muted }
                             }
                         }
@@ -357,11 +342,11 @@ Item {
                             Rectangle { anchors.fill: parent; color: "#202129" }
                             Glass { anchors.fill: parent; center: Qt.vector2d(0.75, 0.25); glow: 1; strips: 5 }
                             Logo { x: 18; y: 16; size: 26; glow: false; sheen: p4.on; sheenDelay: 900 }
-                            Text { x: 52; y: 21; text: "Veil"; font.family: t.font; font.pixelSize: 14; font.weight: Font.DemiBold; color: "#f3f1fb" }
+                            Text { x: 52; y: 21; text: "Veil"; font.family: t.font; font.pixelSize: 14; font.weight: Font.Medium; color: "#f3f1fb" }
                             Column {
                                 x: 18; anchors.bottom: parent.bottom; anchors.bottomMargin: 16
                                 spacing: 4
-                                Text { text: "Never leaves your computer"; font.family: t.font; font.pixelSize: 20; font.weight: Font.DemiBold; font.letterSpacing: -0.5; color: "#f3f1fb" }
+                                Text { text: "Never leaves your computer"; font.family: t.font; font.pixelSize: 20; font.weight: Font.Medium; font.letterSpacing: -0.5; color: "#f3f1fb" }
                                 Text { text: "Everything runs on-device."; font.family: t.font; font.pixelSize: 12; color: Qt.rgba(0.95, 0.94, 0.98, 0.75) }
                             }
                         }
@@ -438,7 +423,7 @@ Item {
             Reveal {
                 on: p6.on; delay: 420; width: 600; height: done.implicitHeight; blur: 0.9
                 anchors.horizontalCenter: parent.horizontalCenter
-                Text { id: done; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "You’re all set."; font.family: t.font; font.pixelSize: 40; font.weight: Font.DemiBold; font.letterSpacing: -1.2; color: t.fg }
+                Text { id: done; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "You’re all set"; font.family: t.font; font.pixelSize: 40; font.weight: Font.Medium; font.letterSpacing: -1.2; color: t.fg }
             }
             Item { width: 1; height: 10 }
             Reveal {
@@ -536,7 +521,7 @@ Item {
             width: parent.width - x - 150
             anchors.verticalCenter: parent.verticalCenter
             spacing: 5
-            Text { text: row.title; font.family: t.font; font.pixelSize: 15; font.weight: Font.DemiBold; color: t.fg }
+            Text { text: row.title; font.family: t.font; font.pixelSize: 15; font.weight: Font.Medium; color: t.fg }
             Text { width: parent.width; wrapMode: Text.WordWrap; text: row.body; font.family: t.font; font.pixelSize: 13; lineHeight: 1.25; color: t.muted }
         }
         Item {
@@ -570,16 +555,16 @@ Item {
             color: t.dark ? "#1b1c23" : "#ffffff"
             border.width: 1; border.color: t.line
         }
-        Text { x: 18; y: 14; text: "1 sensitive item found"; font.family: t.font; font.pixelSize: 13; font.weight: Font.DemiBold; color: t.fg }
+        Text { x: 18; y: 14; text: "1 sensitive item found"; font.family: t.font; font.pixelSize: 13; font.weight: Font.Medium; color: t.fg }
         Rectangle {
             id: shot
             x: 18; y: 42; width: parent.width - 36; height: 136; radius: 8
             color: "#f7f7fa"
             Column {
                 x: 14; y: 14; spacing: 10
-                Text { text: "Kevin Patel  10:44 AM"; font.family: t.font; font.pixelSize: 12; font.weight: Font.DemiBold; color: "#202129" }
+                Text { text: "Kevin Patel  10:44 AM"; font.family: t.font; font.pixelSize: 12; font.weight: Font.Medium; color: "#202129" }
                 Text { text: "can you send me the staging login?"; font.family: t.font; font.pixelSize: 12; color: "#202129" }
-                Text { text: "Maria Gonzalez  10:45 AM"; font.family: t.font; font.pixelSize: 12; font.weight: Font.DemiBold; color: "#202129" }
+                Text { text: "Maria Gonzalez  10:45 AM"; font.family: t.font; font.pixelSize: 12; font.weight: Font.Medium; color: "#202129" }
                 Row {
                     Text { text: "username is admin and password is "; font.family: t.font; font.pixelSize: 12; color: "#202129" }
                     Item {
@@ -604,7 +589,7 @@ Item {
             anchors { right: parent.right; bottom: parent.bottom; margins: 14 }
             spacing: 8
             Rectangle { width: 92; height: 28; radius: 14; color: t.dark ? "#2c2d3a" : "#ecebf5"; Text { anchors.centerIn: parent; text: "Keep original"; font.family: t.font; font.pixelSize: 11; color: t.fg } }
-            Rectangle { width: 62; height: 28; radius: 14; color: t.accent; Text { anchors.centerIn: parent; text: "Done"; font.family: t.font; font.pixelSize: 11; font.weight: Font.DemiBold; color: "#f3f1fb" } }
+            Rectangle { width: 62; height: 28; radius: 14; color: t.accent; Text { anchors.centerIn: parent; text: "Done"; font.family: t.font; font.pixelSize: 11; font.weight: Font.Medium; color: "#f3f1fb" } }
         }
         Item {  // the cursor
             id: cursor
@@ -673,11 +658,6 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     Rectangle {
                         anchors.centerIn: parent; width: 30; height: 24; radius: 6; color: t.accentTint
-                        SequentialAnimation on opacity {
-                            running: mb.running && t.motion; loops: Animation.Infinite
-                            NumberAnimation { from: 0.4; to: 1; duration: 900; easing.type: Easing.InOutSine }
-                            NumberAnimation { to: 0.4; duration: 900; easing.type: Easing.InOutSine }
-                        }
                     }
                     Column {  // template icon: three bars
                         anchors.centerIn: parent; spacing: 2
