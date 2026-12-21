@@ -15,6 +15,7 @@ from PySide6.QtCore import QEvent, QObject, QPoint, QSettings, QSize, Qt, QTimer
 from PySide6.QtGui import QColor, QGuiApplication
 from PySide6.QtQuick import QQuickView, QQuickWindow
 
+import kinds
 import shortcuts as sc
 from version import __version__
 
@@ -55,6 +56,13 @@ class Prefs:
 
     def set_shortcuts(self, value: list[dict]):
         self.set("shortcuts", json.dumps(value))
+
+    def kinds_off(self) -> list[str]:  # categories the user chose not to hide
+        try:
+            value = json.loads(self.s.value("kindsOff") or "[]")
+            return value if isinstance(value, list) else []
+        except (TypeError, ValueError):
+            return []
 
 
 # ---------------------------------------------------------------- system state
@@ -222,6 +230,7 @@ class Backend(QObject):
     statsChanged = Signal()
     pausedChanged = Signal()
     generalChanged = Signal()
+    kindsChanged = Signal()
     popoverOpened = Signal()
     recorded = Signal(str)  # label of a newly recorded shortcut
     tapKey = Signal("QVariantList", int)  # from the system-wide listener (any thread) while recording
@@ -458,6 +467,17 @@ class Backend(QObject):
     def setSaveCopies(self, on):
         self.prefs.set("saveCopies", on)
         self.generalChanged.emit()
+
+    # ---- what to hide
+    kindGroups = Property("QVariantList", lambda self: kinds.as_qml(), constant=True)
+    kindsOff = Property("QVariantList", lambda self: self.prefs.kinds_off(), notify=kindsChanged)
+
+    @Slot("QVariantList", bool)
+    def setKinds(self, ids, on):
+        off = set(self.prefs.kinds_off())
+        off = off - set(ids) if on else off | set(ids)
+        self.prefs.set("kindsOff", json.dumps(sorted(off)))
+        self.kindsChanged.emit()
 
     # ---- onboarding
     @Slot(result=int)

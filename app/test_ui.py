@@ -3,6 +3,8 @@ import os
 import sys
 import tempfile
 
+import kinds
+
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 os.environ["QT_QUICK_BACKEND"] = "software"
 os.environ["VEIL_PREFS"] = os.path.join(tempfile.mkdtemp(), "prefs.ini")
@@ -41,6 +43,12 @@ assert not b.recording and g.hotkeys.recorder is None
 # a relaunch for a permission resumes onboarding on that page, once
 g.prefs.set("resumeStep", 1)
 assert b.takeResumeStep() == 1 and b.takeResumeStep() == 0
+
+# what to hide: switching a group off and one kind back on is saved and filters findings
+b.setKinds(["address", "location"], False)
+b.setKinds(["location"], True)
+assert b.kindsOff == ["address"], b.kindsOff
+assert [f["category"] for f in kinds.keep([{"category": "address"}, {"category": "email"}], set(b.kindsOff))] == ["email"]
 g.shutdown()
 bad = [m for m in msgs if ".qml" in m]
 assert not bad, "\n".join(bad)

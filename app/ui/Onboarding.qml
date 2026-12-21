@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Effects
 
-// First-launch tour: intro → permissions → shortcut → try it → what Veil catches → the editor → done.
+// First-launch tour: intro → permissions → shortcut → try it → what Veil catches → what to hide → the editor → done.
 // Each page staggers its contents in with springs (Reveal.qml); pages slide in the direction you move.
 Item {
     id: root
@@ -9,7 +9,7 @@ Item {
     focus: true
     Theme { id: t }
 
-    readonly property int steps: 7
+    readonly property int steps: 8
     property int step: 0
     property bool started: false
     readonly property string firstShortcut: veil.shortcutLabels.length ? veil.shortcutLabels[0] : (veil.platform === "mac" ? "⇧⌘4" : "Win+Shift+S")
@@ -53,14 +53,14 @@ Item {
         id: glass
         anchors.fill: parent
         opacity: root.started ? 1 : 0
-        glow: root.step === 0 || root.step === 6 ? 1 : 0.55
-        center: root.step === 0 || root.step === 6 ? Qt.vector2d(0.86, 0.08) : Qt.vector2d(0.98, -0.06)
+        glow: root.step === 0 || root.step === 7 ? 1 : 0.55
+        center: root.step === 0 || root.step === 7 ? Qt.vector2d(0.86, 0.08) : Qt.vector2d(0.98, -0.06)
         Behavior on opacity { NumberAnimation { duration: 1400; easing.type: Easing.OutCubic } }
     }
     Rectangle {  // keeps text readable over the glow on content pages
         anchors.fill: parent
         color: t.bg
-        opacity: root.step === 0 || root.step === 6 ? 0 : (veil.glass ? 0.12 : 0.35)
+        opacity: root.step === 0 || root.step === 7 ? 0 : (veil.glass ? 0.12 : 0.35)
         Behavior on opacity { NumberAnimation { duration: 500 } }
     }
 
@@ -357,9 +357,29 @@ Item {
         }
     }
 
-    // 5 · the editor -------------------------------------------------------
+    // 5 · what to hide ------------------------------------------------------
     Page {
-        id: p5; index: 5
+        id: pk; index: 5
+        Column {
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: 64
+            spacing: 26
+            StepHeader {
+                on: pk.on; anchors.horizontalCenter: parent.horizontalCenter
+                title: "What should Veil hide?"
+                sub: "Everything is on. Turn off what you’re happy to share, like names."
+            }
+            KindPicker {
+                on: pk.on; base: 340
+                width: 640; listHeight: 300
+                anchors.horizontalCenter: parent.horizontalCenter
+            }
+        }
+    }
+
+    // 6 · the editor -------------------------------------------------------
+    Page {
+        id: p5; index: 6
         Column {
             anchors.horizontalCenter: parent.horizontalCenter
             y: 64
@@ -407,9 +427,9 @@ Item {
         }
     }
 
-    // 6 · done -------------------------------------------------------------
+    // 7 · done -------------------------------------------------------------
     Page {
-        id: p6; index: 6
+        id: p6; index: 7
         Column {
             anchors.centerIn: parent
             anchors.verticalCenterOffset: -24

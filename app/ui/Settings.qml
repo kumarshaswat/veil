@@ -36,6 +36,12 @@ Item {
             }
 
             Section {
+                title: "What to hide"
+                note: "Veil hides everything below by default. Switch off what you’re happy to share."
+                KindPicker { width: col.width; listHeight: 100000 }
+            }
+
+            Section {
                 title: "Permissions"
                 Option {
                     label: "Input Monitoring"

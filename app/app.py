@@ -28,6 +28,7 @@ from PySide6.QtWidgets import (QApplication, QFrame, QGraphicsItem, QGraphicsRec
                                QGraphicsView, QHBoxLayout, QLabel, QMenu, QPushButton, QSystemTrayIcon,
                                QVBoxLayout, QWidget)
 
+import kinds
 import pipeline
 from redact import redact
 import shortcuts as sc
@@ -802,6 +803,7 @@ class Guard(QWidget):
             self.warn("There is no image on the clipboard.")
 
     def analyzed(self, image, result):
+        result["findings"] = kinds.keep(result["findings"], set(self.prefs.kinds_off()))
         flagged = bool(result["findings"] or result["errors"])  # a failed check must not look like a clean one
         self.job_done(clean=not flagged)
         if self.ui:
