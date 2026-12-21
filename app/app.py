@@ -9,12 +9,14 @@ Screenshot shortcut -> clipboard image -> analyze in a QThread -> editor opens
 only if something is flagged. Unredacted images stay in RAM; only the redacted
 result is written to disk and put back on the clipboard.
 """
+import hashlib
 import json
 import os
 import queue
 import signal
 import sys
 import time
+from collections import deque
 from datetime import datetime
 from pathlib import Path
 
@@ -99,12 +101,21 @@ def copy_png(png: bytes):
         QApplication.clipboard().setImage(QImage.fromData(png))
 
 
-def clipboard_has_image() -> bool:
+def clipboard_image_key():
+    """A fingerprint of the image on the clipboard, or None if there is none.
+    Lets Veil skip an image it has already seen, e.g. when a dictation app pastes text and puts the old clipboard back."""
     if sys.platform == "darwin":  # Qt's view of the clipboard is stale while in the background
         from AppKit import NSPasteboard
-        types = NSPasteboard.generalPasteboard().types() or []
-        return "public.png" in types or "public.tiff" in types
-    return QApplication.clipboard().mimeData().hasImage()
+        board = NSPasteboard.generalPasteboard()
+        data = board.dataForType_("public.png") or board.dataForType_("public.tiff")
+        return hashlib.sha1(bytes(data)).hexdigest() if data else None
+    img = QApplication.clipboard().image()
+    if img.isNull():
+        return None
+    try:
+        return hashlib.sha1(bytes(img.constBits())).hexdigest()
+    except Exception:
+        return str(time.monotonic())  # can't fingerprint: treat it as new, so it still gets checked
 
 
 # ---------------------------------------------------------------- background analysis
@@ -653,6 +664,7 @@ class Guard(QWidget):
         self.prefs = Prefs()
         self.shortcuts = self.prefs.shortcuts()
         self.toast, self.pending = Toast(), 0
+        self.seen = deque(maxlen=20)  # fingerprints of images already checked or produced
         self.counter = clipboard_counter()
         self.analyzer = Analyzer()
         self.analyzer.done.connect(self.analyzed)
@@ -784,8 +796,10 @@ class Guard(QWidget):
         listening = self.hotkeys and self.hotkeys.working()
         if listening and time.monotonic() > self.armed_until:
             return  # an ordinary copy, not a screenshot
-        if not clipboard_has_image():
-            return  # stay armed: the screenshot may still be coming
+        key = clipboard_image_key()
+        if key is None or key in self.seen:
+            return  # no image yet (stay armed: the screenshot may still be coming), or one already checked
+        self.seen.append(key)
         self.armed_until = 0.0
         self.check()
 
@@ -833,6 +847,7 @@ class Guard(QWidget):
         except Exception as e:
             self.warn(f"Could not copy the redacted image, the original may still be on the clipboard: {e}")
         self.counter = clipboard_counter()  # don't re-check our own image
+        self.seen.append(clipboard_image_key())  # nor when another app puts it back later
         if not self.prefs.get("saveCopies", True):
             return
         path = SAVE_DIR / f"Veil {datetime.now():%Y-%m-%d %H.%M.%S.%f}.png"

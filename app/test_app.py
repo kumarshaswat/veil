@@ -89,6 +89,15 @@ guard.check(image)
 guard.no_image(False)
 assert not toast.isVisible() and guard.pending == 0
 
+# an image already checked is not checked again when another app puts it back on the clipboard
+ticks, checked = iter(range(1, 100)), []
+app.clipboard_counter = lambda: next(ticks)
+guard.check = lambda *a, **k: checked.append(1)
+for key in ["shot-1", None, "shot-1", "shot-2"]:  # screenshot, dictated text, old screenshot restored, new screenshot
+    app.clipboard_image_key = lambda key=key: key
+    guard.poll()
+assert len(checked) == 2, checked
+
 # a crashing detector is reported, not treated as "nothing found"
 class Broken:
     def detect(self, items):

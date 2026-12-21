@@ -5,6 +5,7 @@
 - Downloadable apps: macOS .dmg (Apple silicon) and Windows installer, OCR and models bundled
 - New Veil look: brand colors, Geist font, logo tray icon
 - Choose what Veil hides (names, emails, keys and more) in onboarding and Settings, with single kinds under Advanced
+- An image already checked is not checked again when another app (like a dictation tool) puts it back on the clipboard
 - `--scan` for scripts and CI: JSON output, exit 0 clean / 1 found / 2 error
 - IP addresses are caught when OCR reads a 0 as `O` or `@`
 - Step-by-step setup guide for macOS and Windows
