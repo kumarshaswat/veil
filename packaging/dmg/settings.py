@@ -10,9 +10,9 @@ filesystem = "HFS+"
 files = [app]
 symlinks = {"Applications": "/Applications"}
 background = os.path.join(here, "background.png")  # background@2x.png is picked up too
-window_rect = ((200, 160), (640, 400))
+window_rect = ((200, 120), (680, 440))
 default_view = "icon-view"
 show_status_bar = show_tab_view = show_toolbar = show_pathbar = show_sidebar = False
-icon_size = 112
+icon_size = 144
 text_size = 13
-icon_locations = {os.path.basename(app): (170, 180), "Applications": (470, 180)}
+icon_locations = {os.path.basename(app): (170, 200), "Applications": (510, 200)}

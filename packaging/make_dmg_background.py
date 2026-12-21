@@ -1,8 +1,10 @@
-"""Render the .dmg window background (Veil's glass glow, an arrow, and frosted plates the icons sit on).
+"""Render the .dmg window background: a light window with Veil's glass glow in one corner,
+the install line on top and chevrons between the two icons.
 
 Run once on a Mac and commit the output: python packaging/make_dmg_background.py
-Writes packaging/dmg/background.png (640x400) and background@2x.png; make_dmg.sh places the icons to match.
-The plates are mid-tone on purpose: Finder draws icon labels black in light mode and white in dark mode.
+Writes packaging/dmg/background.png and background@2x.png; packaging/dmg/settings.py places the icons to match.
+Light on purpose: Finder draws icon labels black over a background picture, even in dark mode.
+The text sits at the top, so the bars Finder draws over the bottom edge never cover it.
 """
 import sys
 from pathlib import Path
@@ -14,49 +16,40 @@ from PySide6.QtWidgets import QApplication
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "packaging" / "dmg"
-W, H = 640, 400
-APP_AT, APPS_AT = (170, 180), (470, 180)  # icon centres; keep in step with make_dmg.sh
+W, H = 680, 440
+ICON_Y = 200  # icon centres are (170, ICON_Y) and (510, ICON_Y); keep in step with dmg/settings.py
 
 QML = f"""
 import QtQuick
 Item {{
     width: {W}; height: {H}
-    Rectangle {{ anchors.fill: parent; color: "#202129" }}
+    Rectangle {{ anchors.fill: parent; color: "#f7f6fb" }}
     ShaderEffect {{
         anchors.fill: parent
-        property real time: 31; property real dark: 1; property real dpr: Screen.devicePixelRatio
+        property real time: 31; property real dark: 0; property real dpr: Screen.devicePixelRatio
         property vector2d res: Qt.vector2d(width * dpr, height * dpr)
-        property real strips: 6; property real glow: 1
-        property vector2d center: Qt.vector2d(0.94, 0.02)
+        property real strips: 6; property real glow: 0.7
+        property vector2d center: Qt.vector2d(1.02, -0.08)
         fragmentShader: "{(ROOT / 'app' / 'ui' / 'glass.frag.qsb').as_uri()}"
     }}
-    Repeater {{
-        model: [[{APP_AT[0]}, {APP_AT[1]}], [{APPS_AT[0]}, {APPS_AT[1]}]]
-        Rectangle {{
-            required property var modelData
-            x: modelData[0] - 88; y: modelData[1] - 84; width: 176; height: 186; radius: 30
-            color: Qt.rgba(0.62, 0.62, 0.80, 0.42)
-            border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.22)
-        }}
+    Text {{
+        anchors.horizontalCenter: parent.horizontalCenter; y: 44
+        textFormat: Text.StyledText
+        text: "To install, drag <font color='#202129'><b>Veil</b></font> to <font color='#202129'><b>Applications</b></font>"
+        font.family: "Geist"; font.pixelSize: 21; color: "#6b6d8a"
     }}
-    Canvas {{  // arrow from the app to Applications
-        x: {APP_AT[0] + 104}; y: {APP_AT[1] - 20}; width: {APPS_AT[0] - APP_AT[0] - 208}; height: 40
+    Canvas {{  // three chevrons, fading in towards Applications
+        x: {W // 2 - 36}; y: {ICON_Y - 18}; width: 72; height: 36
         onPaint: {{
             var c = getContext("2d"); c.reset()
-            c.strokeStyle = "rgba(236, 234, 247, 0.85)"; c.lineWidth = 2.5; c.lineCap = "round"; c.lineJoin = "round"
-            c.setLineDash([2, 7]); c.beginPath(); c.moveTo(4, 20); c.lineTo(width - 12, 20); c.stroke()
-            c.setLineDash([]); c.beginPath(); c.moveTo(width - 20, 11); c.lineTo(width - 6, 20); c.lineTo(width - 20, 29); c.stroke()
+            c.lineWidth = 4; c.lineCap = "round"; c.lineJoin = "round"
+            var shades = ["rgba(32,33,41,0.22)", "rgba(32,33,41,0.5)", "rgba(32,33,41,0.9)"]
+            for (var i = 0; i < 3; i++) {{
+                var x = 10 + i * 22
+                c.strokeStyle = shades[i]; c.beginPath()
+                c.moveTo(x, 6); c.lineTo(x + 12, 18); c.lineTo(x, 30); c.stroke()
+            }}
         }}
-    }}
-    Text {{
-        anchors.horizontalCenter: parent.horizontalCenter; y: 330
-        text: "Drag Veil into Applications"
-        font.family: "Geist"; font.pixelSize: 17; font.weight: Font.DemiBold; color: "#eceaf7"
-    }}
-    Text {{
-        anchors.horizontalCenter: parent.horizontalCenter; y: 356
-        text: "Then open it from Launchpad or Spotlight."
-        font.family: "Geist"; font.pixelSize: 12; color: Qt.rgba(0.93, 0.92, 0.97, 0.6)
     }}
 }}
 """
@@ -70,7 +63,7 @@ def main():
     qml.write_text(QML)
     view = QQuickView()
     view.setFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint)
-    view.setColor(QColor("#202129"))
+    view.setColor(QColor("#f7f6fb"))
     view.setSource(QUrl.fromLocalFile(str(qml)))
     if view.status() == QQuickView.Status.Error:
         sys.exit("; ".join(e.toString() for e in view.errors()))
