@@ -122,11 +122,16 @@ class Analyzer(QThread):
             import classifier
             import ner
             ner._nlp()
-            ner._nlp(ner.MODEL_2)
             classifier._model()
         except Exception as e:
             self.failed.emit(f"Detection models could not load: {e}")
         while (job := self.jobs.get()) is not None:
+            if job == "warm":  # the second name model blocks Python for ~0.2 s while loading, so the
+                try:           # welcome tour's animations would stutter; Guard asks for it once they're done
+                    ner._nlp(ner.MODEL_2)
+                except Exception as e:
+                    print(f"[app] second name model unavailable: {e}")
+                continue
             image, asked = job
             try:
                 if image is None:
@@ -666,6 +671,7 @@ class Guard(QWidget):
             if not self.prefs.get("hasCompletedOnboarding", False):
                 QTimer.singleShot(400, self.ui.show_onboarding)  # the tour covers permissions and setup
             else:
+                self.analyzer.jobs.put("warm")
                 QTimer.singleShot(1500, self.report_start)
             self.timer = QTimer(self, interval=POLL_MS, timeout=self.poll)
             self.timer.start()

@@ -92,18 +92,51 @@ Item {
             Reveal {  // stage 3: type
                 on: p0.on; delay: 750; width: 640; height: title.implicitHeight; blur: 0.9; rise: 18
                 anchors.horizontalCenter: parent.horizontalCenter
-                Text {
+                Column {
                     id: title
-                    width: parent.width; horizontalAlignment: Text.AlignHCenter
-                    textFormat: Text.StyledText
-                    text: "<font color='" + t.muted + "'>Screenshots that</font><br>hide your secrets."
-                    font.family: t.font; font.pixelSize: 44; font.weight: Font.Medium; font.letterSpacing: -1.4
-                    lineHeight: 1.05; color: t.fg
+                    width: parent.width
+                    Text {
+                        width: parent.width; horizontalAlignment: Text.AlignHCenter
+                        text: "Screenshots that"
+                        font.family: t.font; font.pixelSize: 44; font.weight: Font.Medium; font.letterSpacing: -1.4
+                        lineHeight: 1.05; color: t.muted
+                    }
+                    Item {  // second line is "redacted" first: a bar sweeps over it, then lifts off to show the words
+                        width: parent.width; height: line2.implicitHeight
+                        Text {
+                            id: line2
+                            width: parent.width; horizontalAlignment: Text.AlignHCenter
+                            text: "hide your secrets."
+                            font.family: t.font; font.pixelSize: 44; font.weight: Font.Medium; font.letterSpacing: -1.4
+                            lineHeight: 1.05; color: t.fg
+                            opacity: wipe.shown ? 1 : 0
+                        }
+                        Rectangle {
+                            id: wipe
+                            property bool shown: !t.motion
+                            readonly property real x0: (parent.width - line2.contentWidth) / 2 - 8
+                            readonly property real full: line2.contentWidth + 16
+                            x: x0; y: line2.height * 0.14; height: line2.height * 0.76; width: 0
+                            radius: 8; color: t.accent
+                            SequentialAnimation {
+                                running: p0.on && t.motion
+                                onStopped: if (!p0.on) { wipe.width = 0; wipe.shown = false }
+                                PauseAnimation { duration: 1000 }
+                                NumberAnimation { target: wipe; property: "width"; from: 0; to: wipe.full; duration: 380; easing.type: Easing.OutCubic }
+                                PropertyAction { target: wipe; property: "shown"; value: true }
+                                PauseAnimation { duration: 120 }
+                                ParallelAnimation {
+                                    NumberAnimation { target: wipe; property: "x"; from: wipe.x0; to: wipe.x0 + wipe.full; duration: 460; easing.type: Easing.InOutCubic }
+                                    NumberAnimation { target: wipe; property: "width"; from: wipe.full; to: 0; duration: 460; easing.type: Easing.InOutCubic }
+                                }
+                            }
+                        }
+                    }
                 }
             }
             Item { width: 1; height: 14 }
             Reveal {
-                on: p0.on; delay: 920; width: 460; height: sub0.implicitHeight
+                on: p0.on; delay: 1500; width: 460; height: sub0.implicitHeight
                 anchors.horizontalCenter: parent.horizontalCenter
                 Text {
                     id: sub0
@@ -114,13 +147,13 @@ Item {
             }
             Item { width: 1; height: 28 }
             Reveal {  // stage 4: action
-                on: p0.on; delay: 1150; width: start.implicitWidth; height: start.implicitHeight; fromScale: 0.9
+                on: p0.on; delay: 1750; width: start.implicitWidth; height: start.implicitHeight; fromScale: 0.9
                 anchors.horizontalCenter: parent.horizontalCenter
                 PillButton { id: start; kind: "hero"; text: "Get Started"; hint: "⏎"; onClicked: root.next() }
             }
         }
         Reveal {
-            on: p0.on; delay: 1450; width: parent.width; height: 20; rise: 6
+            on: p0.on; delay: 2000; width: parent.width; height: 20; rise: 6
             anchors.bottom: parent.bottom; anchors.bottomMargin: 26
             Text {
                 width: parent.width; horizontalAlignment: Text.AlignHCenter
